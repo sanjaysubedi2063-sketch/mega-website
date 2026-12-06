@@ -8,7 +8,7 @@
     <title>PDF to Word Converter - Sanjay Subedi</title>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 
     <style>
         :root {
@@ -88,12 +88,6 @@ let loadedPdfDocument = null;
 let loadedFileName = 'Converted_Document.docx';
 let isLoading = false;
 
-function escapeXml(value) {
-    return String(value).replace(/[&<>"']/g, character => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
-    }[character]));
-}
-
 function logAction(message) {
     const log = document.getElementById('log-console');
     const line = document.createElement('div');
@@ -132,6 +126,13 @@ async function renderPreview(pdf, maxPages = 5) {
         wrapper.appendChild(image);
         wrapper.appendChild(document.createTextNode('Page ' + pageNumber));
         preview.appendChild(wrapper);
+    }
+
+    if (pdf.numPages > count) {
+        const remaining = document.createElement('div');
+        remaining.style.color = 'var(--text-muted)';
+        remaining.textContent = 'Preview limited to the first ' + count + ' pages. Conversion processes all ' + pdf.numPages + ' pages.';
+        preview.appendChild(remaining);
     }
 }
 
@@ -192,8 +193,6 @@ function buildTextLines(textContent) {
             const estimatedWidth = item.width || 0;
             if (previousRight !== null && left - previousRight > Math.max(3, estimatedWidth * 0.08)) {
                 line += ' ';
-            } else if (line && !line.endsWith(' ') && item.str && /^[,.;:!?\)\]}]/.test(item.str) === false) {
-                line += '';
             }
             line += item.str;
             previousRight = left + estimatedWidth;
@@ -203,7 +202,7 @@ function buildTextLines(textContent) {
 }
 
 async function extractDocumentData(pdf) {
-    const docx = window.docx;
+    const docxLibrary = window.docx;
     const paragraphs = [];
     let extractedCount = 0;
 
@@ -213,24 +212,24 @@ async function extractDocumentData(pdf) {
         const textContent = await page.getTextContent();
         const lines = buildTextLines(textContent);
 
-        if (pageNumber > 1) paragraphs.push(new docx.Paragraph({ pageBreakBefore: true }));
+        if (pageNumber > 1) paragraphs.push(new docxLibrary.Paragraph({ pageBreakBefore: true }));
 
         if (!lines.length) {
-            paragraphs.push(new docx.Paragraph({
-                children: [new docx.TextRun({ text: '[No selectable text found on this page — OCR may be required]', italics: true, color: '808080' })]
+            paragraphs.push(new docxLibrary.Paragraph({
+                children: [new docxLibrary.TextRun({ text: '[No selectable text found on this page — OCR may be required]', italics: true, color: '808080' })]
             }));
         } else {
             lines.forEach(line => {
                 extractedCount++;
-                paragraphs.push(new docx.Paragraph({
-                    children: [new docx.TextRun({ text: line })],
+                paragraphs.push(new docxLibrary.Paragraph({
+                    children: [new docxLibrary.TextRun({ text: line })],
                     spacing: { after: 120 }
                 }));
             });
         }
     }
 
-    return { docx, paragraphs, extractedCount };
+    return { docxLibrary, paragraphs, extractedCount };
 }
 
 async function executePdfToWord() {
@@ -244,22 +243,22 @@ async function executePdfToWord() {
     button.textContent = 'Converting...';
 
     try {
-        if (!window.docx) throw new Error('The Word document library could not load. Check your internet connection.');
+        if (!window.docx) throw new Error('The Word document library could not load. Refresh the page and check your internet connection.');
 
-        const { docx, paragraphs, extractedCount } = await extractDocumentData(loadedPdfDocument);
+        const { docxLibrary, paragraphs, extractedCount } = await extractDocumentData(loadedPdfDocument);
         if (!extractedCount) {
             throw new Error('No selectable text was found. This PDF may be scanned and require OCR.');
         }
 
-        const document = new docx.Document({
+        const wordDocument = new docxLibrary.Document({
             creator: 'Sanjay Subedi PDF to Word Converter',
             title: loadedFileName.replace(/\.docx$/i, ''),
             sections: [{
                 properties: {},
                 children: [
-                    new docx.Paragraph({
-                        children: [new docx.TextRun({ text: 'Extracted PDF Document', bold: true, size: 32 })],
-                        alignment: docx.AlignmentType.CENTER,
+                    new docxLibrary.Paragraph({
+                        children: [new docxLibrary.TextRun({ text: 'Extracted PDF Document', bold: true, size: 32 })],
+                        alignment: docxLibrary.AlignmentType.CENTER,
                         spacing: { after: 300 }
                     }),
                     ...paragraphs
@@ -267,7 +266,7 @@ async function executePdfToWord() {
             }]
         });
 
-        const blob = await docx.Packer.toBlob(document);
+        const blob = await docxLibrary.Packer.toBlob(wordDocument);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
