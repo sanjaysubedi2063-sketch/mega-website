@@ -3,11 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Extract text structure from PDF documents to Word (.doc) format instantly in your browser securely.">
+    <meta name="description" content="Convert PDF text into an editable Word document securely in your browser.">
     <meta name="theme-color" content="#5856d6">
-    <title>PDF to Word Text Extractor - Sanjay Subedi Converter</title>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <title>PDF to Word Converter - Sanjay Subedi</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.js"></script>
 
     <style>
         :root {
@@ -19,105 +20,285 @@
             --text-muted: #94a3b8;
             --border: #334155;
             --success: #10b981;
+            --danger: #ef4444;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 280px; background-color: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; }
-        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: var(--text-main); padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; letter-spacing: 1px; }
-        .nav-group { margin-bottom: 20px; }
-        .nav-group-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: bold; }
-        .nav-btn { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text-main); padding: 10px 12px; text-align: left; border-radius: 6px; cursor: pointer; margin-bottom: 5px; transition: all 0.2s ease; font-size: 0.9rem; display: flex; align-items: center; text-decoration: none; }
-        .nav-btn:hover, .nav-btn.active { background-color: var(--accent); border-color: var(--accent); }
+        body { background: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 280px; background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 20px; overflow-y: auto; }
+        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; }
+        .nav-btn { display: block; width: 100%; color: var(--text-main); padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; text-decoration: none; margin-bottom: 5px; }
+        .nav-btn:hover, .nav-btn.active { background: var(--accent); border-color: var(--accent); }
         .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { background-color: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .header { background: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
         .main-panel { flex: 1; display: flex; overflow: hidden; }
         .tool-container { flex: 3; padding: 30px; overflow-y: auto; }
         .tool-section { background: var(--bg-secondary); padding: 25px; border-radius: 8px; border: 1px solid var(--border); }
-        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15, 23, 42, 0.4); margin-bottom: 20px; transition: border-color 0.3s ease; }
-        .dropzone:hover { border-color: var(--accent); }
-        .action-btn { background-color: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-        .action-btn:hover { background-color: var(--accent-hover); }
-        .preview-panel { flex: 2; background-color: rgba(30, 41, 59, 0.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
-        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; font-size: 0.95rem; }
-        .live-logs { padding: 15px; font-family: monospace; font-size: 0.85rem; color: var(--success); max-height: 150px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
+        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15,23,42,.4); margin-bottom: 20px; }
+        .dropzone:hover, .dropzone.dragover { border-color: var(--accent); }
+        .dropzone.loaded { border-color: var(--success); }
+        .action-btn { background: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
+        .action-btn:hover { background: var(--accent-hover); }
+        .action-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .preview-panel { flex: 2; min-width: 280px; background: rgba(30,41,59,.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; }
+        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; }
+        .live-logs { padding: 15px; font-family: monospace; font-size: .85rem; color: var(--success); height: 150px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
         .visual-preview-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
-        .preview-thumb { max-width: 100%; border: 1px solid var(--border); border-radius: 4px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        .preview-thumb { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 4px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,.3); }
+        .preview-page { width: 100%; text-align: center; color: var(--text-muted); font-size: .8rem; }
+        @media (max-width: 800px) { .sidebar { width: 200px; } .main-panel { flex-direction: column; } .preview-panel { min-height: 280px; } }
     </style>
 </head>
 <body>
     <div class="sidebar">
         <h2>HyperEngine v5.0</h2>
-        <div class="nav-group">
-            <div class="nav-group-title">Navigation</div>
-            <a href="index.html" class="nav-btn">← Back to Dashboard</a>
-            <a href="pdf-to-word.html" class="nav-btn active">PDF to Word</a>
-        </div>
+        <a href="index.html" class="nav-btn">← Back to Dashboard</a>
+        <a href="pdf-to-word.html" class="nav-btn active">PDF to Word</a>
     </div>
+
     <div class="workspace">
         <div class="header">
-            <h1>PDF to Word Text Extractor</h1>
-            <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
+            <h1>PDF to Word Converter</h1>
+            <span style="font-size:.85rem;color:var(--text-muted)">Client-Side Secure Conversion</span>
         </div>
         <div class="main-panel">
             <div class="tool-container">
                 <div class="tool-section">
-                    <div class="dropzone" onclick="document.getElementById('pdf-to-word-input').click()">
-                        <p>Upload PDF file for text structural extraction</p>
-                        <input type="file" id="pdf-to-word-input" accept="application/pdf" style="display:none;" onchange="handleFileSelect(this)">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Drop a PDF here or click to upload</p>
+                        <input type="file" id="pdf-input" accept="application/pdf,.pdf" hidden>
                     </div>
-                    <button class="action-btn" onclick="executePdfToWord()">Extract & Download Word Document</button>
+                    <button class="action-btn" id="convert-button" disabled>Convert to Editable Word (.docx)</button>
                 </div>
             </div>
+
             <div class="preview-panel">
-                <div class="preview-header">Live Step & Render Preview</div>
-                <div class="live-logs" id="log-console">&gt; PDF to Word tool initialized. Upload a PDF.</div>
+                <div class="preview-header">Live Preview</div>
+                <div class="live-logs" id="log-console">&gt; PDF converter initialized. Upload a PDF.</div>
                 <div class="visual-preview-box" id="preview-display">
-                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                    <span style="color:var(--text-muted);font-size:.9rem;margin-top:40px">No preview generated yet.</span>
                 </div>
             </div>
         </div>
     </div>
-    <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
-        let loadedPdfDocument = null;
 
-        function logAction(msg) {
-            const consoleEl = document.getElementById('log-console');
-            if (consoleEl) { consoleEl.innerHTML += `<br>&gt; ${msg}`; consoleEl.scrollTop = consoleEl.scrollHeight; }
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+let loadedPdfDocument = null;
+let loadedFileName = 'Converted_Document.docx';
+let isLoading = false;
+
+function escapeXml(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;'
+    }[character]));
+}
+
+function logAction(message) {
+    const log = document.getElementById('log-console');
+    const line = document.createElement('div');
+    line.textContent = '> ' + message;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+}
+
+function setLoading(loading) {
+    isLoading = loading;
+    document.getElementById('convert-button').disabled = loading || !loadedPdfDocument;
+}
+
+async function renderPreview(pdf, maxPages = 5) {
+    const preview = document.getElementById('preview-display');
+    preview.replaceChildren();
+
+    const count = Math.min(pdf.numPages, maxPages);
+    for (let pageNumber = 1; pageNumber <= count; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const viewport = page.getViewport({ scale: 1 });
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        const scale = Math.min(1.5, 700 / viewport.width);
+        const renderViewport = page.getViewport({ scale });
+        canvas.width = Math.ceil(renderViewport.width);
+        canvas.height = Math.ceil(renderViewport.height);
+
+        await page.render({ canvasContext: context, viewport: renderViewport }).promise;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'preview-page';
+        const image = document.createElement('img');
+        image.className = 'preview-thumb';
+        image.src = canvas.toDataURL('image/jpeg', 0.82);
+        image.alt = 'PDF page ' + pageNumber;
+        wrapper.appendChild(image);
+        wrapper.appendChild(document.createTextNode('Page ' + pageNumber));
+        preview.appendChild(wrapper);
+    }
+}
+
+async function handlePdfFile(file) {
+    if (!file) return;
+    if (file.type && file.type !== 'application/pdf') {
+        logAction('Error: Please select a valid PDF file.');
+        return;
+    }
+
+    setLoading(true);
+    loadedPdfDocument = null;
+    document.getElementById('convert-button').disabled = true;
+    document.getElementById('dropzone').classList.remove('loaded');
+    document.getElementById('dropzone-text').textContent = 'Loading ' + file.name + '...';
+    logAction('Loading PDF: ' + file.name);
+
+    try {
+        const buffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buffer) }).promise;
+        loadedPdfDocument = pdf;
+        loadedFileName = file.name.replace(/\.pdf$/i, '') + '.docx';
+        document.getElementById('dropzone').classList.add('loaded');
+        document.getElementById('dropzone-text').textContent = file.name + ' — ' + pdf.numPages + ' page(s)';
+        logAction('PDF loaded successfully. Total pages: ' + pdf.numPages);
+        await renderPreview(pdf);
+        setLoading(false);
+    } catch (error) {
+        console.error(error);
+        logAction('Error loading PDF: ' + (error.message || 'The file may be damaged or password-protected.'));
+        document.getElementById('dropzone-text').textContent = 'Drop a PDF here or click to upload';
+        setLoading(false);
+    }
+}
+
+function buildTextLines(textContent) {
+    const items = textContent.items.filter(item => typeof item.str === 'string' && item.str.trim());
+    if (!items.length) return [];
+
+    const rows = [];
+    items.forEach(item => {
+        const y = item.transform[5];
+        let row = rows.find(existing => Math.abs(existing.y - y) < 3);
+        if (!row) {
+            row = { y, items: [] };
+            rows.push(row);
         }
+        row.items.push(item);
+    });
 
-        function handleFileSelect(inputElement) {
-            const file = inputElement.files[0];
-            if(!file) return;
-            logAction(`Loading PDF file: ${file.name}`);
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const typedarray = new Uint8Array(e.target.result);
-                pdfjsLib.getDocument(typedarray).promise.then(pdf => {
-                    loadedPdfDocument = pdf;
-                    logAction(`PDF loaded successfully. Total pages: ${pdf.numPages}`);
-                });
-            };
-            reader.readAsArrayBuffer(file);
-        }
-
-        async function executePdfToWord() {
-            if(!loadedPdfDocument) { alert("Please upload a PDF document first."); return; }
-            logAction("Extracting text streams from pages...");
-            let fullText = "";
-            for(let pageNum = 1; pageNum <= loadedPdfDocument.numPages; pageNum++) {
-                const page = await loadedPdfDocument.getPage(pageNum);
-                const textContent = await page.getTextContent();
-                const pageItems = textContent.items.map(item => item.str).join(" ");
-                fullText += `\n--- Page ${pageNum} ---\n\n` + pageItems + "\n";
+    rows.sort((a, b) => b.y - a.y);
+    return rows.map(row => {
+        row.items.sort((a, b) => a.transform[4] - b.transform[4]);
+        let line = '';
+        let previousRight = null;
+        row.items.forEach(item => {
+            const left = item.transform[4];
+            const estimatedWidth = item.width || 0;
+            if (previousRight !== null && left - previousRight > Math.max(3, estimatedWidth * 0.08)) {
+                line += ' ';
+            } else if (line && !line.endsWith(' ') && item.str && /^[,.;:!?\)\]}]/.test(item.str) === false) {
+                line += '';
             }
-            const blob = new Blob([fullText], {type: "application/msword"});
-            const downloadLink = document.createElement('a');
-            downloadLink.download = "Extracted_Document.doc";
-            downloadLink.href = URL.createObjectURL(blob);
-            downloadLink.click();
-            logAction("Success: Word document generated and downloaded.");
+            line += item.str;
+            previousRight = left + estimatedWidth;
+        });
+        return line.trim().replace(/\s+/g, ' ');
+    }).filter(Boolean);
+}
+
+async function extractDocumentData(pdf) {
+    const docx = window.docx;
+    const paragraphs = [];
+    let extractedCount = 0;
+
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        logAction('Extracting page ' + pageNumber + ' of ' + pdf.numPages + '...');
+        const page = await pdf.getPage(pageNumber);
+        const textContent = await page.getTextContent();
+        const lines = buildTextLines(textContent);
+
+        if (pageNumber > 1) paragraphs.push(new docx.Paragraph({ pageBreakBefore: true }));
+
+        if (!lines.length) {
+            paragraphs.push(new docx.Paragraph({
+                children: [new docx.TextRun({ text: '[No selectable text found on this page — OCR may be required]', italics: true, color: '808080' })]
+            }));
+        } else {
+            lines.forEach(line => {
+                extractedCount++;
+                paragraphs.push(new docx.Paragraph({
+                    children: [new docx.TextRun({ text: line })],
+                    spacing: { after: 120 }
+                }));
+            });
         }
-    </script>
+    }
+
+    return { docx, paragraphs, extractedCount };
+}
+
+async function executePdfToWord() {
+    if (!loadedPdfDocument) {
+        alert('Please upload a PDF document first.');
+        return;
+    }
+
+    setLoading(true);
+    const button = document.getElementById('convert-button');
+    button.textContent = 'Converting...';
+
+    try {
+        if (!window.docx) throw new Error('The Word document library could not load. Check your internet connection.');
+
+        const { docx, paragraphs, extractedCount } = await extractDocumentData(loadedPdfDocument);
+        if (!extractedCount) {
+            throw new Error('No selectable text was found. This PDF may be scanned and require OCR.');
+        }
+
+        const document = new docx.Document({
+            creator: 'Sanjay Subedi PDF to Word Converter',
+            title: loadedFileName.replace(/\.docx$/i, ''),
+            sections: [{
+                properties: {},
+                children: [
+                    new docx.Paragraph({
+                        children: [new docx.TextRun({ text: 'Extracted PDF Document', bold: true, size: 32 })],
+                        alignment: docx.AlignmentType.CENTER,
+                        spacing: { after: 300 }
+                    }),
+                    ...paragraphs
+                ]
+            }]
+        });
+
+        const blob = await docx.Packer.toBlob(document);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = loadedFileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        logAction('Success: Editable Word document downloaded (' + extractedCount + ' text lines).');
+    } catch (error) {
+        console.error(error);
+        logAction('Conversion failed: ' + error.message);
+        alert(error.message);
+    } finally {
+        button.textContent = 'Convert to Editable Word (.docx)';
+        setLoading(false);
+    }
+}
+
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('pdf-input');
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', event => handlePdfFile(event.target.files[0]));
+dropzone.addEventListener('dragover', event => { event.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', event => {
+    event.preventDefault();
+    dropzone.classList.remove('dragover');
+    handlePdfFile(event.dataTransfer.files[0]);
+});
+document.getElementById('convert-button').addEventListener('click', executePdfToWord);
+</script>
 </body>
 </html>
