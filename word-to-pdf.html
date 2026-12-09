@@ -1,361 +1,285 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Convert DOCX Word documents to PDF securely in your browser.">
     <meta name="theme-color" content="#5856d6">
-    <title>Word to PDF Converter - Sanjay Subedi</title>
-
+    <title>Word to PDF Converter - Sanjay Subedi Converter</title>
+    <link rel="stylesheet" href="assets/index.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.11.0/mammoth.browser.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/pdfmake.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.20/vfs_fonts.js"></script>
-
-    <style>
-        :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --accent: #5856d6;
-            --accent-hover: #434190;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --success: #10b981;
-            --danger: #ef4444;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 280px; background: var(--bg-secondary); border-right: 1px solid var(--border); padding: 20px; overflow-y: auto; }
-        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; }
-        .nav-btn { display: block; width: 100%; color: var(--text-main); padding: 10px 12px; border: 1px solid transparent; border-radius: 6px; text-decoration: none; margin-bottom: 5px; }
-        .nav-btn:hover, .nav-btn.active { background: var(--accent); border-color: var(--accent); }
-        .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { background: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .main-panel { flex: 1; display: flex; overflow: hidden; }
-        .tool-container { flex: 3; padding: 30px; overflow-y: auto; }
-        .tool-section { background: var(--bg-secondary); padding: 25px; border-radius: 8px; border: 1px solid var(--border); }
-        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15,23,42,.4); margin-bottom: 20px; }
-        .dropzone:hover, .dropzone.dragover { border-color: var(--accent); }
-        .dropzone.loaded { border-color: var(--success); }
-        .action-btn { background: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-        .action-btn:hover { background: var(--accent-hover); }
-        .action-btn:disabled { opacity: .55; cursor: not-allowed; }
-        .preview-panel { flex: 2; min-width: 280px; background: rgba(30,41,59,.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
-        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; }
-        .live-logs { padding: 15px; font-family: monospace; font-size: .85rem; color: var(--success); height: 120px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
-        .visual-preview-box { flex: 1; padding: 20px; overflow-y: auto; }
-        #document-preview-render { background: #fff; color: #0f172a; width: 100%; min-height: 560px; max-width: 750px; margin: 0 auto; padding: 40px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,.3); font-size: 14px; line-height: 1.6; }
-        #document-preview-render img { max-width: 100%; height: auto; }
-        #document-preview-render table { border-collapse: collapse; width: 100%; }
-        #document-preview-render td, #document-preview-render th { border: 1px solid #cbd5e1; padding: 6px; vertical-align: top; }
-        #document-preview-render p { margin-bottom: 10px; }
-        @media (max-width: 800px) { .sidebar { width: 200px; } .main-panel { flex-direction: column; } .preview-panel { min-height: 280px; } }
-    </style>
 </head>
 <body>
-    <div class="sidebar">
-        <h2>HyperEngine v5.0</h2>
-        <a href="index.html" class="nav-btn">← Back to Dashboard</a>
-        <a href="word-to-pdf.html" class="nav-btn active">Word to PDF</a>
-    </div>
+
+    <div class="sidebar" id="app-sidebar"></div>
 
     <div class="workspace">
         <div class="header">
             <h1>Word to PDF Converter</h1>
-            <span style="font-size:.85rem;color:var(--text-muted)">Client-Side Secure Conversion</span>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
         </div>
+
         <div class="main-panel">
             <div class="tool-container">
                 <div class="tool-section">
                     <div class="dropzone" id="dropzone">
                         <p id="dropzone-text">Drop a DOCX file here or click to upload</p>
-                        <input type="file" id="word-pdf-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+                        <span class="file-badge" id="file-size-badge"></span>
+                        <input type="file" id="word-pdf-input" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none;">
                     </div>
-                    <button id="convert-btn" class="action-btn" disabled>Convert &amp; Download PDF</button>
+                    <button class="action-btn" id="convert-btn" disabled>Convert &amp; Download PDF</button>
                 </div>
             </div>
 
             <div class="preview-panel">
-                <div class="preview-header">
-                    <span>Document Preview</span>
-                    <span id="file-size-badge" style="float:right;font-size:.75rem;background:var(--accent);padding:2px 8px;border-radius:4px;display:none"></span>
-                </div>
-                <div class="live-logs" id="log-console">&gt; Converter initialized. Ready for DOCX upload.</div>
+                <div class="preview-header">Live Step &amp; Render Preview</div>
+                <div class="live-logs" id="log-console">&gt; Word to PDF tool initialized. Upload a .docx file.</div>
                 <div class="visual-preview-box" id="preview-display">
-                    <span style="color:var(--text-muted);font-size:.9rem">No document loaded yet.</span>
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No document loaded yet.</span>
                 </div>
             </div>
         </div>
     </div>
 
-<script>
-let loadedFileName = '';
-let pdfContent = null;
-let generatedPdfBlob = null;
-let mammothOptions = null;
+    <script src="assets/index.js"></script>
+    <script>
+        let loadedFileName = '';
+        let pdfContent = null;
 
-function logAction(message) {
-    const consoleEl = document.getElementById('log-console');
-    const line = document.createElement('div');
-    line.textContent = '> ' + message;
-    consoleEl.appendChild(line);
-    consoleEl.scrollTop = consoleEl.scrollHeight;
-}
-
-function formatBytes(bytes) {
-    if (!bytes) return '0 Bytes';
-    const units = ['Bytes', 'KB', 'MB', 'GB'];
-    const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
-    return (bytes / Math.pow(1024, index)).toFixed(index ? 2 : 0) + ' ' + units[index];
-}
-
-function setConvertState(enabled, label) {
-    const button = document.getElementById('convert-btn');
-    button.disabled = !enabled;
-    if (label) button.textContent = label;
-}
-
-function getTextFromNode(node) {
-    if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
-    if (node.nodeType !== Node.ELEMENT_NODE) return '';
-
-    const tag = node.tagName.toLower?.() || '';
-    const text = Array.from(node.childNodes).map(getTextFromNode).join('');
-
-    if (tag === 'strong' || tag === 'b') return { text: text, bold: true };
-    if (tag === 'em' || tag === 'i') return { text: text, italics: true };
-    if (tag === 'u') return { text: text, decoration: 'underline' };
-    if (tag === 's' || tag === 'strike') return { text: text, decoration: 'lineThrough' };
-    if (tag === 'sub') return { text: text, style: 'subscript' };
-    if (tag === 'sup') return { text: text, style: 'superscript' };
-    if (tag === 'br') return '\n';
-    return text;
-}
-
-function parseInlineChildren(node) {
-    const output = [];
-    node.childNodes.forEach(child => {
-        const result = getTextFromNode(child);
-        if (typeof result === 'string') {
-            if (result) output.push({ text: result });
-        } else if (result?.text) {
-            output.push({ text: result.text, bold: result.bold, italics: result.italics, decoration: result.decoration, style: result.style });
-        }
-    });
-    return output;
-}
-
-function parseElement(node) {
-    const tag = node.tagName.toLowerCase();
-
-    if (tag === 'h1') return { text: parseInlineChildren(node), style: 'h1', pageBreakBefore: false };
-    if (tag === 'h2') return { text: parseInlineChildren(node), style: 'h2' };
-    if (tag === 'h3') return { text: parseInlineChildren(node), style: 'h3' };
-    if (tag === 'h4' || tag === 'h5' || tag === 'h6') return { text: parseInlineChildren(node), bold: true, margin: [0, 8, 0, 4] };
-
-    if (tag === 'p') {
-        const image = node.querySelector('img');
-        const children = parseInlineChildren(node);
-        if (children.length) return { text: children, margin: [0, 0, 0, 8], preserveLeadingSpaces: true };
-        if (image) return { image: image.src, width: 300, margin: [0, 4, 0, 8] };
-        return null;
-    }
-
-    if (tag === 'ul' || tag === 'ol') {
-        const items = Array.from(node.children)
-            .filter(child => child.tagName.toLowerCase() === 'li')
-            .map(child => ({ text: parseInlineChildren(child) }));
-        if (!items.length) return null;
-        return tag === 'ul'
-            ? { ul: items, margin: [0, 0, 0, 8] }
-            : { ol: items, margin: [0, 0, 0, 8] };
-    }
-
-    if (tag === 'li') return { text: parseInlineChildren(node), margin: [0, 0, 0, 3] };
-
-    if (tag === 'table') {
-        const rows = Array.from(node.rows).map(row =>
-            Array.from(row.cells).map(cell => ({
-                stack: Array.from(cell.childNodes).map(parseElement).filter(Boolean),
-                fillColor: row === node.rows[0] ? '#e2e8f0' : null,
-                margin: [4, 4, 4, 4]
-            }))
-        );
-        if (!rows.length) return null;
-        return {
-            table: { headerRows: 1, widths: Array(rows[0].length).fill('*'), body: rows },
-            layout: 'lightHorizontalLines',
-            margin: [0, 6, 0, 10]
-        };
-    }
-
-    if (tag === 'blockquote') {
-        const children = Array.from(node.children).map(parseElement).filter(Boolean);
-        return { stack: children, margin: [12, 4, 4, 8], color: '#475569' };
-    }
-
-    if (tag === 'img') {
-        return { image: node.src, width: 300, margin: [0, 4, 0, 8] };
-    }
-
-    if (tag === 'br') return { text: '\n' };
-
-    const children = Array.from(node.children).length
-        ? Array.from(node.children).map(parseElement).filter(Boolean)
-        : parseInlineChildren(node);
-    return children.length ? (Array.isArray(children) ? { stack: children } : children) : null;
-}
-
-async function handleFile(file) {
-    if (!file) return;
-
-    if (!file.name.toLowerCase().endsWith('.docx') && file.type !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-        logAction('Error: Please upload a valid .docx document.');
-        alert('Please upload a valid .docx document. Legacy .doc files are not supported.');
-        return;
-    }
-
-    if (!window.mammoth || !window.pdfMake) {
-        logAction('Error: Required converter libraries failed to load.');
-        alert('The converter libraries did not load. Check your internet connection and refresh.');
-        return;
-    }
-
-    loadedFileName = file.name;
-    pdfContent = null;
-    generatedPdfBlob = null;
-    setConvertState(false, 'Preparing...');
-
-    document.getElementById('dropzone').classList.add('loaded');
-    document.getElementById('dropzone-text').textContent = file.name;
-    document.getElementById('file-size-badge').textContent = 'Size: ' + formatBytes(file.size);
-    document.getElementById('file-size-badge').style.display = 'inline-block';
-    logAction('Loading DOCX: ' + file.name);
-
-    try {
-        const arrayBuffer = await file.arrayBuffer();
-
-        mammothOptions = {
-            convertImage: mammoth.images.imgElement(function(image) {
-                return image.read('base64').then(function(imageBuffer) {
-                    return { src: 'data:' + image.contentType + ';base64,' + imageBuffer };
-                });
-            }),
-            styleMap: [
-                'p[style-name="Title"] => h1:fresh',
-                'p[style-name="Subtitle"] => h2:fresh',
-                'p[style-name="Heading 1"] => h1:fresh',
-                'p[style-name="Heading 2"] => h2:fresh',
-                'p[style-name="Heading 3"] => h3:fresh',
-                'p[style-name="List Paragraph"] => p:fresh'
-            ]
-        };
-
-        const result = await mammoth.convertToHtml({ arrayBuffer }, mammothOptions);
-        const html = result.value || '';
-
-        if (!html.replace(/<[^>]*>/g, '').trim() && !/<img\b/i.test(html)) {
-            throw new Error('The document appears to contain no readable text or images.');
+        function formatBytes(bytes) {
+            if (!bytes) return '0 Bytes';
+            const units = ['Bytes', 'KB', 'MB', 'GB'];
+            const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+            return (bytes / Math.pow(1024, index)).toFixed(index ? 2 : 0) + ' ' + units[index];
         }
 
-        const preview = document.getElementById('preview-display');
-        preview.innerHTML = '<div id="document-preview-render"><h1>' + escapeHtml(file.name) + '</h1>' + html + '</div>';
+        function setConvertState(enabled, label) {
+            const button = document.getElementById('convert-btn');
+            button.disabled = !enabled;
+            if (label) button.textContent = label;
+        }
 
-        const parser = new DOMParser();
-        const documentNode = parser.parseFromString(html, 'text/html');
-        pdfContent = Array.from(documentNode.body.children).map(parseElement).filter(Boolean);
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = value;
+            return div.innerHTML;
+        }
 
-        if (result.messages?.length) {
-            result.messages.forEach(message => {
-                if (message.type === 'error' || message.type === 'warning') logAction(message.type + ': ' + message.message);
+        function getTextFromNode(node) {
+            if (node.nodeType === Node.TEXT_NODE) return node.textContent || '';
+            if (node.nodeType !== Node.ELEMENT_NODE) return '';
+
+            const tag = node.tagName.toLowerCase();
+            const text = Array.from(node.childNodes).map(getTextFromNode).join('');
+
+            if (tag === 'strong' || tag === 'b') return { text, bold: true };
+            if (tag === 'em' || tag === 'i') return { text, italics: true };
+            if (tag === 'u') return { text, decoration: 'underline' };
+            if (tag === 's' || tag === 'strike') return { text, decoration: 'lineThrough' };
+            if (tag === 'sub') return { text, style: 'subscript' };
+            if (tag === 'sup') return { text, style: 'superscript' };
+            if (tag === 'br') return '\n';
+            return text;
+        }
+
+        function parseInlineChildren(node) {
+            const output = [];
+            node.childNodes.forEach(child => {
+                const result = getTextFromNode(child);
+                if (typeof result === 'string') {
+                    if (result) output.push({ text: result });
+                } else if (result?.text) {
+                    output.push({ text: result.text, bold: result.bold, italics: result.italics, decoration: result.decoration, style: result.style });
+                }
             });
+            return output;
         }
 
-        logAction('Document parsed successfully. ' + pdfContent.length + ' PDF blocks prepared.');
-        setConvertState(true, 'Convert & Download PDF');
-    } catch (error) {
-        console.error(error);
-        logAction('Error parsing document: ' + (error.message || 'Unknown error'));
-        document.getElementById('dropzone-text').textContent = 'Drop a DOCX file here or click to upload';
-        document.getElementById('dropzone').classList.remove('loaded');
-        setConvertState(false, 'Convert & Download PDF');
-        alert('Unable to read this DOCX file. ' + (error.message || 'It may be damaged or encrypted.'));
-    } finally {
-        document.getElementById('word-pdf-input').value = '';
-    }
-}
+        function parseElement(node) {
+            const tag = node.tagName.toLowerCase();
 
-function escapeHtml(value) {
-    const div = document.createElement('div');
-    div.textContent = value;
-    return div.innerHTML;
-}
+            if (tag === 'h1') return { text: parseInlineChildren(node), style: 'h1' };
+            if (tag === 'h2') return { text: parseInlineChildren(node), style: 'h2' };
+            if (tag === 'h3') return { text: parseInlineChildren(node), style: 'h3' };
+            if (tag === 'h4' || tag === 'h5' || tag === 'h6') return { text: parseInlineChildren(node), bold: true, margin: [0, 8, 0, 4] };
 
-function executeWordToPdf() {
-    if (!pdfContent) {
-        alert('Please upload and wait for a DOCX file to be parsed.');
-        return;
-    }
+            if (tag === 'p') {
+                const image = node.querySelector('img');
+                const children = parseInlineChildren(node);
+                if (children.length) return { text: children, margin: [0, 0, 0, 8], preserveLeadingSpaces: true };
+                if (image) return { image: image.src, width: 300, margin: [0, 4, 0, 8] };
+                return null;
+            }
 
-    if (!window.pdfMake) {
-        alert('PDF library is not available. Refresh the page and try again.');
-        return;
-    }
+            if (tag === 'ul' || tag === 'ol') {
+                const items = Array.from(node.children)
+                    .filter(child => child.tagName.toLowerCase() === 'li')
+                    .map(child => ({ text: parseInlineChildren(child) }));
+                if (!items.length) return null;
+                return tag === 'ul' ? { ul: items, margin: [0, 0, 0, 8] } : { ol: items, margin: [0, 0, 0, 8] };
+            }
 
-    setConvertState(false, 'Generating PDF...');
-    logAction('Compiling PDF document...');
+            if (tag === 'li') return { text: parseInlineChildren(node), margin: [0, 0, 0, 3] };
 
-    try {
-        const title = loadedFileName.replace(/\.docx$/i, '');
-        const documentDefinition = {
-            info: { title: title, author: 'Sanjay Subedi Word to PDF Converter' },
-            pageSize: 'A4',
-            pageMargins: [50, 50, 50, 50],
-            defaultStyle: { font: 'Roboto', fontSize: 11, lineHeight: 1.35, color: '#1e293b' },
-            styles: {
-                h1: { fontSize: 22, bold: true, margin: [0, 0, 0, 12], color: '#0f172a' },
-                h2: { fontSize: 17, bold: true, margin: [0, 12, 0, 8], color: '#1e293b' },
-                h3: { fontSize: 14, bold: true, margin: [0, 10, 0, 6], color: '#334155' },
-                subscript: { fontSize: 8, rise: -3 },
-                superscript: { fontSize: 8, rise: 5 }
-            },
-            content: pdfContent
-        };
+            if (tag === 'table') {
+                const rows = Array.from(node.rows).map(row =>
+                    Array.from(row.cells).map(cell => ({
+                        stack: Array.from(cell.childNodes).map(parseElement).filter(Boolean),
+                        fillColor: row === node.rows[0] ? '#e2e8f0' : null,
+                        margin: [4, 4, 4, 4]
+                    }))
+                );
+                if (!rows.length) return null;
+                return {
+                    table: { headerRows: 1, widths: Array(rows[0].length).fill('*'), body: rows },
+                    layout: 'lightHorizontalLines',
+                    margin: [0, 6, 0, 10]
+                };
+            }
 
-        pdfMake.createPdf(documentDefinition).getBlob(function(blob) {
-            generatedPdfBlob = blob;
-            const downloadName = title + '.pdf';
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = downloadName;
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            logAction('Success: PDF downloaded as ' + downloadName);
-            setConvertState(true, 'Convert & Download PDF');
+            if (tag === 'blockquote') {
+                const children = Array.from(node.children).map(parseElement).filter(Boolean);
+                return { stack: children, margin: [12, 4, 4, 8], color: '#475569' };
+            }
+
+            if (tag === 'img') return { image: node.src, width: 300, margin: [0, 4, 0, 8] };
+            if (tag === 'br') return { text: '\n' };
+
+            const children = Array.from(node.children).length
+                ? Array.from(node.children).map(parseElement).filter(Boolean)
+                : parseInlineChildren(node);
+            return children.length ? (Array.isArray(children) ? { stack: children } : children) : null;
+        }
+
+        async function handleFile(file) {
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.docx')) {
+                logAction('Error: Please upload a valid .docx document.');
+                alert('Please upload a valid .docx document. Legacy .doc files are not supported.');
+                return;
+            }
+
+            if (!window.mammoth || !window.pdfMake) {
+                logAction('Error: Required converter libraries failed to load.');
+                return;
+            }
+
+            loadedFileName = file.name;
+            pdfContent = null;
+            setConvertState(false, 'Preparing...');
+
+            document.getElementById('dropzone').classList.add('loaded');
+            document.getElementById('dropzone-text').textContent = file.name;
+            const badge = document.getElementById('file-size-badge');
+            badge.textContent = 'Size: ' + formatBytes(file.size);
+            badge.style.display = 'inline-block';
+            logAction('Loading DOCX: ' + file.name);
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const mammothOptions = {
+                    convertImage: mammoth.images.imgElement(image =>
+                        image.read('base64').then(buf => ({ src: 'data:' + image.contentType + ';base64,' + buf }))
+                    ),
+                    styleMap: [
+                        'p[style-name="Title"] => h1:fresh',
+                        'p[style-name="Subtitle"] => h2:fresh',
+                        'p[style-name="Heading 1"] => h1:fresh',
+                        'p[style-name="Heading 2"] => h2:fresh',
+                        'p[style-name="Heading 3"] => h3:fresh',
+                        'p[style-name="List Paragraph"] => p:fresh'
+                    ]
+                };
+
+                const result = await mammoth.convertToHtml({ arrayBuffer }, mammothOptions);
+                const html = result.value || '';
+
+                if (!html.replace(/<[^>]*>/g, '').trim() && !/<img\b/i.test(html)) {
+                    throw new Error('The document appears to contain no readable text or images.');
+                }
+
+                const parsedPreview = new DOMParser().parseFromString(html, 'text/html');
+                parsedPreview.querySelectorAll('script,iframe,object,embed,link,style').forEach(el => el.remove());
+                parsedPreview.querySelectorAll('*').forEach(el => {
+                    Array.from(el.attributes).forEach(attr => {
+                        if (attr.name.toLowerCase().startsWith('on')) el.removeAttribute(attr.name);
+                    });
+                });
+                document.getElementById('preview-display').innerHTML =
+                    '<div id="document-preview-render"><h1>' + escapeHtml(file.name) + '</h1>' + parsedPreview.body.innerHTML + '</div>';
+
+                const docNode = new DOMParser().parseFromString(html, 'text/html');
+                pdfContent = Array.from(docNode.body.children).map(parseElement).filter(Boolean);
+
+                logAction('Document parsed successfully. ' + pdfContent.length + ' PDF blocks prepared.');
+                setConvertState(true, 'Convert & Download PDF');
+            } catch (error) {
+                logAction('Error parsing document: ' + (error.message || 'Unknown error'));
+                document.getElementById('dropzone-text').textContent = 'Drop a DOCX file here or click to upload';
+                document.getElementById('dropzone').classList.remove('loaded');
+                setConvertState(false, 'Convert & Download PDF');
+            } finally {
+                document.getElementById('word-pdf-input').value = '';
+            }
+        }
+
+        function executeWordToPdf() {
+            if (!pdfContent) return;
+            setConvertState(false, 'Generating PDF...');
+            logAction('Compiling PDF document...');
+
+            try {
+                const title = loadedFileName.replace(/\.docx$/i, '');
+                const documentDefinition = {
+                    info: { title, author: 'Sanjay Subedi Word to PDF Converter' },
+                    pageSize: 'A4',
+                    pageMargins: [50, 50, 50, 50],
+                    defaultStyle: { font: 'Roboto', fontSize: 11, lineHeight: 1.35, color: '#1e293b' },
+                    styles: {
+                        h1: { fontSize: 22, bold: true, margin: [0, 0, 0, 12], color: '#0f172a' },
+                        h2: { fontSize: 17, bold: true, margin: [0, 12, 0, 8], color: '#1e293b' },
+                        h3: { fontSize: 14, bold: true, margin: [0, 10, 0, 6], color: '#334155' },
+                        subscript: { fontSize: 8, rise: -3 },
+                        superscript: { fontSize: 8, rise: 5 }
+                    },
+                    content: pdfContent
+                };
+
+                pdfMake.createPdf(documentDefinition).getBlob(blob => {
+                    const downloadName = title + '.pdf';
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = downloadName;
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 30000);
+                    logAction('Success: PDF downloaded as ' + downloadName);
+                    setConvertState(true, 'Convert & Download PDF');
+                });
+            } catch (error) {
+                logAction('Error generating PDF: ' + (error.message || 'Unknown error'));
+                setConvertState(true, 'Convert & Download PDF');
+            }
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('word-pdf-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => handleFile(e.target.files[0]));
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFile(e.dataTransfer.files[0]);
         });
-    } catch (error) {
-        console.error(error);
-        logAction('Error generating PDF: ' + (error.message || 'Unknown error'));
-        alert('Unable to generate the PDF: ' + (error.message || 'Unknown error'));
-        setConvertState(true, 'Convert & Download PDF');
-    }
-}
-
-const dropzone = document.getElementById('dropzone');
-const input = document.getElementById('word-pdf-input');
-dropzone.addEventListener('click', () => input.click());
-input.addEventListener('change', event => handleFile(event.target.files[0]));
-dropzone.addEventListener('dragover', event => { event.preventDefault(); dropzone.classList.add('dragover'); });
-dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-dropzone.addEventListener('drop', event => {
-    event.preventDefault();
-    dropzone.classList.remove('dragover');
-    handleFile(event.dataTransfer.files[0]);
-});
-document.getElementById('convert-btn').addEventListener('click', executeWordToPdf);
-</script>
+        document.getElementById('convert-btn').addEventListener('click', executeWordToPdf);
+    </script>
 </body>
 </html>
+

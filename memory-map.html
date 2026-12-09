@@ -1,20 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MemoryMap – Interactive Memory & Knowledge Graph</title>
+  <title>MemoryMap &ndash; Interactive Memory &amp; Knowledge Graph</title>
   <meta name="description" content="MemoryMap: Visualize, organize, and connect your memories and knowledge like a living brain." />
   <meta name="theme-color" content="#6366f1" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
       --primary: #6366f1;
@@ -48,7 +44,6 @@
       color: var(--text-dark);
     }
 
-    /* Header */
     .header {
       position: sticky;
       top: 0;
@@ -66,6 +61,26 @@
     body.dark-mode .header {
       background: rgba(15, 23, 42, 0.95);
       border-bottom-color: var(--border-dark);
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .back-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--primary);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-light);
+    }
+
+    body.dark-mode .back-link {
+      border-color: var(--border-dark);
     }
 
     .brand {
@@ -91,6 +106,7 @@
       justify-content: center;
       color: white;
       font-size: 18px;
+      -webkit-text-fill-color: initial;
     }
 
     .header-controls {
@@ -156,7 +172,6 @@
       border-color: var(--primary);
     }
 
-    /* Main Layout */
     .container {
       display: grid;
       grid-template-columns: 300px 1fr 320px;
@@ -166,19 +181,7 @@
       overflow: hidden;
     }
 
-    @media (max-width: 1400px) {
-      .container {
-        grid-template-columns: 1fr;
-        height: auto;
-        overflow: auto;
-      }
-      .sidebar, .panel {
-        display: none;
-      }
-    }
-
-    /* Sidebar */
-    .sidebar {
+    .sidebar, .panel {
       background: var(--surface-light);
       border: 1px solid var(--border-light);
       border-radius: 12px;
@@ -189,7 +192,8 @@
       gap: 16px;
     }
 
-    body.dark-mode .sidebar {
+    body.dark-mode .sidebar,
+    body.dark-mode .panel {
       background: var(--surface-dark);
       border-color: var(--border-dark);
     }
@@ -225,12 +229,7 @@
       background: rgba(100, 116, 139, 0.1);
     }
 
-    .sidebar-item:hover {
-      background: var(--primary);
-      color: white;
-      transform: translateX(4px);
-    }
-
+    .sidebar-item:hover,
     .sidebar-item.active {
       background: var(--primary);
       color: white;
@@ -243,7 +242,6 @@
       font-size: 16px;
     }
 
-    /* Canvas Area */
     .canvas-area {
       background: var(--surface-light);
       border: 1px solid var(--border-light);
@@ -251,6 +249,7 @@
       overflow: hidden;
       position: relative;
       box-shadow: var(--shadow);
+      min-height: 360px;
     }
 
     body.dark-mode .canvas-area {
@@ -263,33 +262,7 @@
       width: 100%;
       height: 100%;
       display: block;
-      cursor: crosshair;
-    }
-
-    .canvas-overlay {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-
-    /* Right Panel */
-    .panel {
-      background: var(--surface-light);
-      border: 1px solid var(--border-light);
-      border-radius: 12px;
-      padding: 20px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
-
-    body.dark-mode .panel {
-      background: var(--surface-dark);
-      border-color: var(--border-dark);
+      cursor: pointer;
     }
 
     .panel-title {
@@ -306,19 +279,12 @@
       background: var(--bg-light);
       font-family: 'Space Grotesk', sans-serif;
       font-size: 14px;
-      transition: all 0.3s;
     }
 
     body.dark-mode .search-box {
       background: rgba(100, 116, 139, 0.1);
       border-color: var(--border-dark);
       color: var(--text-dark);
-    }
-
-    .search-box:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
     }
 
     .memory-list {
@@ -347,27 +313,15 @@
       border-color: var(--border-dark);
     }
 
-    .memory-item:hover {
-      border-color: var(--primary);
-      background: var(--primary);
-      color: white;
-      transform: translateX(-4px);
-    }
-
+    .memory-item:hover,
     .memory-item.active {
       background: var(--primary);
       color: white;
       border-color: var(--primary);
     }
 
-    .memory-title {
-      font-weight: 600;
-    }
-
-    .memory-date {
-      font-size: 11px;
-      opacity: 0.7;
-    }
+    .memory-title { font-weight: 600; }
+    .memory-date { font-size: 11px; opacity: 0.7; }
 
     .memory-category {
       display: inline-block;
@@ -385,7 +339,6 @@
       color: white;
     }
 
-    /* Modal */
     .modal {
       display: none;
       position: fixed;
@@ -393,18 +346,12 @@
       background: rgba(0, 0, 0, 0.5);
       backdrop-filter: blur(4px);
       z-index: 2000;
-      animation: fadeIn 0.3s;
     }
 
     .modal.active {
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
     }
 
     .modal-content {
@@ -415,24 +362,12 @@
       width: 90%;
       max-height: 80vh;
       overflow-y: auto;
-      animation: slideUp 0.3s;
       box-shadow: var(--shadow);
     }
 
     body.dark-mode .modal-content {
       background: var(--surface-dark);
       box-shadow: var(--shadow-dark);
-    }
-
-    @keyframes slideUp {
-      from {
-        transform: translateY(40px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
     }
 
     .modal-header {
@@ -442,21 +377,14 @@
       margin-bottom: 24px;
     }
 
-    .modal-title {
-      font-size: 22px;
-      font-weight: 700;
-    }
+    .modal-title { font-size: 22px; font-weight: 700; }
 
     .modal-close {
       background: none;
       border: none;
       font-size: 24px;
       cursor: pointer;
-      color: var(--text-light);
-    }
-
-    body.dark-mode .modal-close {
-      color: var(--text-dark);
+      color: inherit;
     }
 
     .form-group {
@@ -466,20 +394,14 @@
       margin-bottom: 16px;
     }
 
-    .form-label {
-      font-weight: 600;
-      font-size: 14px;
-    }
+    .form-label { font-weight: 600; font-size: 14px; }
 
-    .form-input,
-    .form-select,
-    .form-textarea {
+    .form-input, .form-select, .form-textarea {
       padding: 12px;
       border: 1px solid var(--border-light);
       border-radius: 8px;
       font-family: 'Space Grotesk', sans-serif;
       font-size: 14px;
-      transition: all 0.3s;
     }
 
     body.dark-mode .form-input,
@@ -490,30 +412,10 @@
       color: var(--text-dark);
     }
 
-    .form-input:focus,
-    .form-select:focus,
-    .form-textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
-    }
+    .form-textarea { resize: vertical; min-height: 100px; }
+    .form-actions { display: flex; gap: 12px; margin-top: 24px; }
+    .form-actions .btn { flex: 1; }
 
-    .form-textarea {
-      resize: vertical;
-      min-height: 100px;
-    }
-
-    .form-actions {
-      display: flex;
-      gap: 12px;
-      margin-top: 24px;
-    }
-
-    .form-actions .btn {
-      flex: 1;
-    }
-
-    /* Stats */
     .stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -529,40 +431,9 @@
       text-align: center;
     }
 
-    .stat-value {
-      font-size: 24px;
-      font-weight: 700;
-    }
+    .stat-value { font-size: 24px; font-weight: 700; }
+    .stat-label { font-size: 12px; opacity: 0.9; margin-top: 4px; }
 
-    .stat-label {
-      font-size: 12px;
-      opacity: 0.9;
-      margin-top: 4px;
-    }
-
-    /* Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-    }
-
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--border-light);
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--primary);
-    }
-
-    body.dark-mode ::-webkit-scrollbar-thumb {
-      background: var(--border-dark);
-    }
-
-    /* Toast Notification */
     .toast {
       position: fixed;
       bottom: 24px;
@@ -571,7 +442,6 @@
       padding: 16px 20px;
       border-radius: 8px;
       box-shadow: var(--shadow);
-      animation: slideInUp 0.3s;
       border-left: 4px solid var(--primary);
       z-index: 3000;
     }
@@ -581,154 +451,95 @@
       box-shadow: var(--shadow-dark);
     }
 
-    @keyframes slideInUp {
-      from {
-        transform: translateY(100px);
-        opacity: 0;
-      }
-      to {
-        transform: translateY(0);
-        opacity: 1;
-      }
-    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
 
-    .toast.success {
-      border-left-color: var(--success);
-    }
-
-    .toast.error {
-      border-left-color: var(--danger);
-    }
-
-    .toast.warning {
-      border-left-color: var(--warning);
-    }
-
-    /* Loading */
-    .spinner {
-      display: inline-block;
-      width: 20px;
-      height: 20px;
-      border: 3px solid var(--border-light);
-      border-top-color: var(--primary);
-      border-radius: 50%;
-      animation: spin 0.6s linear infinite;
-    }
-
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
-
-    /* Connection Lines Color */
-    .connection-line {
-      stroke: var(--primary);
-      stroke-opacity: 0.3;
-      stroke-width: 2;
-      pointer-events: none;
-    }
-
-    .connection-line.strong {
-      stroke-opacity: 0.6;
-      stroke-width: 3;
-    }
-
-    /* Responsive */
-    @media (max-width: 768px) {
+    @media (max-width: 1100px) {
       .container {
         grid-template-columns: 1fr;
         height: auto;
-        gap: 16px;
+        overflow: auto;
       }
-      .sidebar, .panel {
-        max-height: 400px;
-      }
+      .canvas-area { height: 420px; }
     }
   </style>
 </head>
 <body>
-  <!-- Header -->
   <header class="header">
-    <div class="brand" onclick="location.reload()">
-      <div class="brand-icon">🧠</div>
-      <span>MemoryMap</span>
+    <div class="brand-wrap">
+      <a href="index.html" class="back-link">&larr; Hub</a>
+      <div class="brand" onclick="location.reload()">
+        <div class="brand-icon">&#129504;</div>
+        <span>MemoryMap</span>
+      </div>
     </div>
     <div class="header-controls">
       <button class="btn btn-primary" onclick="openAddMemoryModal()">+ New Memory</button>
-      <button class="btn btn-icon" onclick="toggleViewMode()" title="Toggle view mode">👁️</button>
-      <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle dark mode">🌙</button>
-      <button class="btn btn-icon" onclick="openExportModal()" title="Export">💾</button>
+      <button class="btn btn-icon" onclick="toggleViewMode()" title="Toggle view mode">&#128065;</button>
+      <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle dark mode">&#127769;</button>
+      <button class="btn btn-icon" onclick="openExportModal()" title="Export">&#128190;</button>
     </div>
   </header>
 
-  <!-- Main Container -->
   <div class="container">
-    <!-- Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-section">
-        <div class="sidebar-title">📚 Categories</div>
+        <div class="sidebar-title">&#128218; Categories</div>
         <div class="sidebar-item active" data-filter="all" onclick="filterMemories('all')">
-          <span class="sidebar-icon">⭐</span>
+          <span class="sidebar-icon">&#11088;</span>
           <span>All Memories</span>
         </div>
         <div class="sidebar-item" data-filter="thought" onclick="filterMemories('thought')">
-          <span class="sidebar-icon">💭</span>
+          <span class="sidebar-icon">&#128173;</span>
           <span>Thoughts</span>
         </div>
         <div class="sidebar-item" data-filter="skill" onclick="filterMemories('skill')">
-          <span class="sidebar-icon">🎓</span>
+          <span class="sidebar-icon">&#127891;</span>
           <span>Skills</span>
         </div>
         <div class="sidebar-item" data-filter="experience" onclick="filterMemories('experience')">
-          <span class="sidebar-icon">🎯</span>
+          <span class="sidebar-icon">&#127919;</span>
           <span>Experiences</span>
         </div>
         <div class="sidebar-item" data-filter="idea" onclick="filterMemories('idea')">
-          <span class="sidebar-icon">💡</span>
+          <span class="sidebar-icon">&#128161;</span>
           <span>Ideas</span>
         </div>
         <div class="sidebar-item" data-filter="person" onclick="filterMemories('person')">
-          <span class="sidebar-icon">👤</span>
+          <span class="sidebar-icon">&#128100;</span>
           <span>People</span>
         </div>
       </div>
 
       <div class="sidebar-section">
-        <div class="sidebar-title">🔧 Tools</div>
+        <div class="sidebar-title">&#128295; Tools</div>
         <div class="sidebar-item" onclick="analyzeSuggestions()">
-          <span class="sidebar-icon">🤖</span>
+          <span class="sidebar-icon">&#129302;</span>
           <span>AI Suggestions</span>
         </div>
         <div class="sidebar-item" onclick="viewAnalytics()">
-          <span class="sidebar-icon">📊</span>
+          <span class="sidebar-icon">&#128202;</span>
           <span>Analytics</span>
         </div>
         <div class="sidebar-item" onclick="clearAllData()">
-          <span class="sidebar-icon">🗑️</span>
+          <span class="sidebar-icon">&#128465;</span>
           <span>Clear Data</span>
         </div>
       </div>
     </aside>
 
-    <!-- Canvas Area -->
     <div class="canvas-area">
       <canvas id="memoryCanvas"></canvas>
-      <div class="canvas-overlay" id="canvasOverlay"></div>
     </div>
 
-    <!-- Right Panel -->
     <aside class="panel">
       <div class="form-group">
-        <input
-          type="text"
-          class="search-box"
-          id="searchInput"
-          placeholder="🔍 Search memories..."
-          onkeyup="searchMemories(this.value)"
-        />
+        <input type="text" class="search-box" id="searchInput" placeholder="Search memories..." onkeyup="searchMemories(this.value)" />
       </div>
 
       <div>
-        <div class="panel-title">🗂️ Memories</div>
+        <div class="panel-title">&#128450; Memories</div>
         <div class="memory-list" id="memoryList"></div>
       </div>
 
@@ -750,7 +561,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title">Create New Memory</h2>
-        <button class="modal-close" onclick="closeModal('addMemoryModal')">✕</button>
+        <button class="modal-close" onclick="closeModal('addMemoryModal')">&times;</button>
       </div>
       <form onsubmit="saveMemory(event)">
         <div class="form-group">
@@ -764,11 +575,11 @@
         <div class="form-group">
           <label class="form-label">Category</label>
           <select class="form-select" id="memoryCategory" required>
-            <option value="thought">💭 Thought</option>
-            <option value="skill">🎓 Skill</option>
-            <option value="experience">🎯 Experience</option>
-            <option value="idea">💡 Idea</option>
-            <option value="person">👤 Person</option>
+            <option value="thought">&#128173; Thought</option>
+            <option value="skill">&#127891; Skill</option>
+            <option value="experience">&#127919; Experience</option>
+            <option value="idea">&#128161; Idea</option>
+            <option value="person">&#128100; Person</option>
           </select>
         </div>
         <div class="form-group">
@@ -792,7 +603,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title" id="viewTitle"></h2>
-        <button class="modal-close" onclick="closeModal('viewMemoryModal')">✕</button>
+        <button class="modal-close" onclick="closeModal('viewMemoryModal')">&times;</button>
       </div>
       <div id="viewContent"></div>
       <div class="form-actions" style="margin-top: 24px;">
@@ -806,21 +617,17 @@
   <div class="modal" id="exportModal">
     <div class="modal-content">
       <div class="modal-header">
-        <h2 class="modal-title">Export & Import</h2>
-        <button class="modal-close" onclick="closeModal('exportModal')">✕</button>
+        <h2 class="modal-title">Export &amp; Import</h2>
+        <button class="modal-close" onclick="closeModal('exportModal')">&times;</button>
       </div>
       <div class="form-group">
-        <label class="form-label">📥 Export All Data</label>
-        <button class="btn btn-primary" onclick="exportData()" style="width: 100%;">
-          Download as JSON
-        </button>
+        <label class="form-label">&#128229; Export All Data</label>
+        <button class="btn btn-primary" onclick="exportData()" style="width: 100%;">Download as JSON</button>
       </div>
       <div class="form-group">
-        <label class="form-label">📤 Import Data</label>
+        <label class="form-label">&#128228; Import Data</label>
         <input type="file" class="form-input" id="importFile" accept=".json" />
-        <button class="btn btn-primary" onclick="importData()" style="width: 100%; margin-top: 8px;">
-          Import from JSON
-        </button>
+        <button class="btn btn-primary" onclick="importData()" style="width: 100%; margin-top: 8px;">Import from JSON</button>
       </div>
       <div class="form-actions">
         <button class="btn btn-secondary" onclick="closeModal('exportModal')">Close</button>
@@ -833,7 +640,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h2 class="modal-title">Analytics</h2>
-        <button class="modal-close" onclick="closeModal('analyticsModal')">✕</button>
+        <button class="modal-close" onclick="closeModal('analyticsModal')">&times;</button>
       </div>
       <div id="analyticsContent"></div>
     </div>
@@ -842,21 +649,36 @@
   <script>
     'use strict';
 
-    // ============================================
-    // STATE & STORAGE
-    // ============================================
     const STORAGE_KEY = 'memorymap_memories_v1';
     const SETTINGS_KEY = 'memorymap_settings_v1';
 
     let memories = [];
     let selectedMemory = null;
     let canvas, ctx;
-    let viewMode = 'graph'; // 'graph' or 'timeline'
+    let viewMode = 'graph';
+    let nodePositions = {};
 
-    // Initialize
     window.addEventListener('load', () => {
       canvas = document.getElementById('memoryCanvas');
       ctx = canvas.getContext('2d');
+
+      canvas.addEventListener('click', (e) => {
+        if (viewMode !== 'graph') return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        for (const m of memories) {
+          const pos = nodePositions[m.id];
+          if (!pos) continue;
+          const dist = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
+          if (dist <= 26) {
+            selectMemory(m.id);
+            break;
+          }
+        }
+      });
+
       loadMemories();
       loadSettings();
       resizeCanvas();
@@ -866,12 +688,22 @@
       renderStats();
     });
 
-    // ============================================
-    // STORAGE FUNCTIONS
-    // ============================================
+    function normalizeConnections(list) {
+      const validIds = new Set(list.map(m => m.id));
+      list.forEach(m => {
+        m.connections = (m.connections || [])
+          .map(conn => typeof conn === 'number' ? list[conn]?.id : conn)
+          .filter(id => id && id !== m.id && validIds.has(id));
+        m.connections = [...new Set(m.connections)];
+      });
+      return list;
+    }
+
     function loadMemories() {
       const stored = localStorage.getItem(STORAGE_KEY);
-      memories = stored ? JSON.parse(stored) : getSampleData();
+      const raw = stored ? JSON.parse(stored) : getSampleData();
+      memories = normalizeConnections(raw);
+      saveMemoriesToStorage();
     }
 
     function saveMemoriesToStorage() {
@@ -885,51 +717,50 @@
     }
 
     function saveSettings() {
-      const settings = {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         darkMode: document.body.classList.contains('dark-mode'),
-        viewMode: viewMode
-      };
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        viewMode
+      }));
     }
 
     function getSampleData() {
+      const id1 = generateId();
+      const id2 = generateId();
+      const id3 = generateId();
       return [
         {
-          id: generateId(),
+          id: id1,
           title: 'Learned React Hooks',
           description: 'Discovered how to use useState and useEffect effectively',
           category: 'skill',
           tags: ['javascript', 'react', 'web'],
-          createdAt: new Date(Date.now() - 15*24*60*60*1000).toISOString(),
-          connections: [1],
+          createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString(),
+          connections: [id2],
           importance: 8
         },
         {
-          id: generateId(),
+          id: id2,
           title: 'First Web Project',
           description: 'Built a weather app using vanilla JS and API integration',
           category: 'experience',
           tags: ['javascript', 'api', 'portfolio'],
-          createdAt: new Date(Date.now() - 45*24*60*60*1000).toISOString(),
-          connections: [0, 2],
+          createdAt: new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString(),
+          connections: [id1, id3],
           importance: 9
         },
         {
-          id: generateId(),
+          id: id3,
           title: 'Design System Thoughts',
           description: 'Ideas about creating consistent UI components',
           category: 'idea',
           tags: ['design', 'ui', 'architecture'],
-          createdAt: new Date(Date.now() - 5*24*60*60*1000).toISOString(),
-          connections: [1],
+          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+          connections: [id2],
           importance: 6
         }
       ];
     }
 
-    // ============================================
-    // MEMORY OPERATIONS
-    // ============================================
     function openAddMemoryModal() {
       populateRelatedList();
       openModal('addMemoryModal');
@@ -940,7 +771,7 @@
       list.innerHTML = memories.map(m => `
         <label style="display: flex; align-items: center; gap: 8px; cursor: pointer;">
           <input type="checkbox" value="${m.id}" class="related-checkbox" />
-          <span>${m.title}</span>
+          <span>${escapeHtml(m.title)}</span>
         </label>
       `).join('');
     }
@@ -951,10 +782,11 @@
       const description = document.getElementById('memoryDescription').value;
       const category = document.getElementById('memoryCategory').value;
       const tags = document.getElementById('memoryTags').value.split(',').map(t => t.trim()).filter(Boolean);
-      const connections = Array.from(document.querySelectorAll('.related-checkbox:checked')).map(el => memories.findIndex(m => m.id === el.value)).filter(idx => idx >= 0);
+      const connections = Array.from(document.querySelectorAll('.related-checkbox:checked')).map(el => el.value);
 
+      const newId = generateId();
       const memory = {
-        id: generateId(),
+        id: newId,
         title,
         description,
         category,
@@ -964,6 +796,13 @@
         importance: 5
       };
 
+      connections.forEach(targetId => {
+        const target = memories.find(m => m.id === targetId);
+        if (target && !target.connections.includes(newId)) {
+          target.connections.push(newId);
+        }
+      });
+
       memories.push(memory);
       saveMemoriesToStorage();
       closeModal('addMemoryModal');
@@ -972,7 +811,6 @@
       renderStats();
       showToast('Memory created!', 'success');
 
-      // Clear form
       document.getElementById('memoryTitle').value = '';
       document.getElementById('memoryDescription').value = '';
       document.getElementById('memoryTags').value = '';
@@ -982,9 +820,10 @@
       if (!selectedMemory) return;
       if (!confirm('Delete this memory?')) return;
 
-      memories = memories.filter(m => m.id !== selectedMemory.id);
+      const deletedId = selectedMemory.id;
+      memories = memories.filter(m => m.id !== deletedId);
       memories.forEach(m => {
-        m.connections = m.connections.filter(idx => memories[idx]?.id !== selectedMemory.id);
+        m.connections = m.connections.filter(id => id !== deletedId);
       });
 
       saveMemoriesToStorage();
@@ -996,20 +835,13 @@
       showToast('Memory deleted!', 'success');
     }
 
-    // ============================================
-    // UI FUNCTIONS
-    // ============================================
-    function openModal(id) {
-      document.getElementById(id).classList.add('active');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('active');
-    }
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
     function toggleTheme() {
       document.body.classList.toggle('dark-mode');
       saveSettings();
+      renderCanvas();
     }
 
     function toggleViewMode() {
@@ -1026,25 +858,20 @@
     }
 
     function searchMemories(query) {
-      const list = document.getElementById('memoryList');
       if (!query.trim()) {
         updateMemoryList();
         return;
       }
-
       const results = memories.filter(m =>
         m.title.toLowerCase().includes(query.toLowerCase()) ||
         m.description.toLowerCase().includes(query.toLowerCase()) ||
         m.tags.some(t => t.toLowerCase().includes(query.toLowerCase()))
       );
-
       renderMemoryList(results);
     }
 
     function updateMemoryList(category = null) {
-      const filtered = category
-        ? memories.filter(m => m.category === category)
-        : memories;
+      const filtered = category ? memories.filter(m => m.category === category) : memories;
       renderMemoryList(filtered);
     }
 
@@ -1052,10 +879,10 @@
       const listEl = document.getElementById('memoryList');
       listEl.innerHTML = list.map(m => `
         <div class="memory-item ${selectedMemory?.id === m.id ? 'active' : ''}" onclick="selectMemory('${m.id}')">
-          <div class="memory-title">${getCategoryEmoji(m.category)} ${m.title}</div>
+          <div class="memory-title">${getCategoryEmoji(m.category)} ${escapeHtml(m.title)}</div>
           <div class="memory-date">${formatDate(m.createdAt)}</div>
           <div style="display: flex; gap: 4px; flex-wrap: wrap;">
-            ${m.tags.slice(0, 2).map(t => `<div class="memory-category">${t}</div>`).join('')}
+            ${m.tags.slice(0, 2).map(t => `<div class="memory-category">${escapeHtml(t)}</div>`).join('')}
           </div>
         </div>
       `).join('');
@@ -1072,12 +899,15 @@
     function openViewModal() {
       if (!selectedMemory) return;
       document.getElementById('viewTitle').textContent = selectedMemory.title;
-      const connections = selectedMemory.connections.map(idx => memories[idx]).filter(Boolean);
+      const connections = selectedMemory.connections
+        .map(id => memories.find(m => m.id === id))
+        .filter(Boolean);
+
       document.getElementById('viewContent').innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 16px;">
           <div>
             <div style="font-weight: 600; margin-bottom: 4px;">Category</div>
-            <div style="color: var(--primary); font-weight: 600;">${getCategoryEmoji(selectedMemory.category)} ${selectedMemory.category}</div>
+            <div style="color: var(--primary); font-weight: 600;">${getCategoryEmoji(selectedMemory.category)} ${escapeHtml(selectedMemory.category)}</div>
           </div>
           <div>
             <div style="font-weight: 600; margin-bottom: 4px;">Created</div>
@@ -1085,45 +915,43 @@
           </div>
           ${selectedMemory.description ? `<div>
             <div style="font-weight: 600; margin-bottom: 4px;">Description</div>
-            <div style="opacity: 0.7; line-height: 1.6;">${selectedMemory.description}</div>
+            <div style="opacity: 0.7; line-height: 1.6;">${escapeHtml(selectedMemory.description)}</div>
           </div>` : ''}
           ${selectedMemory.tags.length ? `<div>
             <div style="font-weight: 600; margin-bottom: 8px;">Tags</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              ${selectedMemory.tags.map(t => `<div class="memory-category">${t}</div>`).join('')}
+              ${selectedMemory.tags.map(t => `<div class="memory-category">${escapeHtml(t)}</div>`).join('')}
             </div>
           </div>` : ''}
           ${connections.length ? `<div>
             <div style="font-weight: 600; margin-bottom: 8px;">Connected Memories</div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
-              ${connections.map(m => `<div style="padding: 8px; background: var(--bg-light); border-radius: 6px; cursor: pointer;" onclick="selectMemory('${m.id}')">
-                ${getCategoryEmoji(m.category)} ${m.title}
+              ${connections.map(m => `<div style="padding: 8px; background: rgba(99, 102, 241, 0.1); border-radius: 6px; cursor: pointer;" onclick="selectMemory('${m.id}')">
+                ${getCategoryEmoji(m.category)} ${escapeHtml(m.title)}
               </div>`).join('')}
             </div>
           </div>` : ''}
-          <div>
-            <div style="font-weight: 600; margin-bottom: 8px;">Importance</div>
-            <div style="display: flex; gap: 4px;">
-              ${Array(10).fill().map((_, i) => `<div style="width: 16px; height: 16px; background: ${i < selectedMemory.importance ? 'var(--primary)' : 'var(--border-light)'}; border-radius: 2px;"></div>`).join('')}
-            </div>
-          </div>
         </div>
       `;
       openModal('viewMemoryModal');
     }
 
-    function renderStats() {
-      document.getElementById('totalMemories').textContent = memories.length;
-      let totalConnections = 0;
+    function countUniqueConnections() {
+      const pairs = new Set();
       memories.forEach(m => {
-        totalConnections += m.connections.length;
+        m.connections.forEach(targetId => {
+          const key = [m.id, targetId].sort().join('::');
+          pairs.add(key);
+        });
       });
-      document.getElementById('totalConnections').textContent = Math.floor(totalConnections / 2);
+      return pairs.size;
     }
 
-    // ============================================
-    // CANVAS RENDERING
-    // ============================================
+    function renderStats() {
+      document.getElementById('totalMemories').textContent = memories.length;
+      document.getElementById('totalConnections').textContent = countUniqueConnections();
+    }
+
     function resizeCanvas() {
       const area = document.querySelector('.canvas-area');
       canvas.width = area.clientWidth;
@@ -1132,51 +960,48 @@
     }
 
     function renderCanvas() {
+      const isDark = document.body.classList.contains('dark-mode');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg-light').trim();
+      ctx.fillStyle = isDark ? '#1e293b' : '#f8fafc';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       if (viewMode === 'graph') {
-        renderGraphView();
+        renderGraphView(isDark);
       } else {
-        renderTimelineView();
+        renderTimelineView(isDark);
       }
     }
 
-    function renderGraphView() {
+    function renderGraphView(isDark) {
+      nodePositions = {};
       if (memories.length === 0) {
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-light').trim() || '#1e293b';
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
         ctx.font = 'bold 16px Space Grotesk';
         ctx.textAlign = 'center';
         ctx.fillText('Add your first memory to get started!', canvas.width / 2, canvas.height / 2);
         return;
       }
 
-      // Position nodes in circle
       const centerX = canvas.width / 2;
       const centerY = canvas.height / 2;
       const radius = Math.min(canvas.width, canvas.height) / 3;
-      const positions = {};
 
       memories.forEach((m, i) => {
         const angle = (i / memories.length) * Math.PI * 2;
-        positions[m.id] = {
+        nodePositions[m.id] = {
           x: centerX + Math.cos(angle) * radius,
           y: centerY + Math.sin(angle) * radius
         };
       });
 
-      // Draw connections
-      ctx.strokeStyle = document.body.classList.contains('dark-mode')
-        ? 'rgba(140, 130, 255, 0.2)'
-        : 'rgba(99, 102, 241, 0.15)';
+      ctx.strokeStyle = isDark ? 'rgba(140, 130, 255, 0.35)' : 'rgba(99, 102, 241, 0.25)';
       ctx.lineWidth = 2;
 
-      memories.forEach((m, mIdx) => {
-        m.connections.forEach(cIdx => {
-          if (cIdx < memories.length) {
-            const pos1 = positions[m.id];
-            const pos2 = positions[memories[cIdx].id];
+      memories.forEach(m => {
+        const pos1 = nodePositions[m.id];
+        m.connections.forEach(targetId => {
+          const pos2 = nodePositions[targetId];
+          if (pos1 && pos2) {
             ctx.beginPath();
             ctx.moveTo(pos1.x, pos1.y);
             ctx.lineTo(pos2.x, pos2.y);
@@ -1185,19 +1010,16 @@
         });
       });
 
-      // Draw nodes
-      memories.forEach((m, i) => {
-        const pos = positions[m.id];
+      memories.forEach(m => {
+        const pos = nodePositions[m.id];
         const isSelected = selectedMemory?.id === m.id;
-        const size = isSelected ? 28 : 20;
+        const size = isSelected ? 28 : 22;
 
-        // Node circle
         ctx.fillStyle = isSelected ? '#6366f1' : getCategoryColor(m.category);
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, size, 0, Math.PI * 2);
         ctx.fill();
 
-        // Highlight ring
         if (isSelected) {
           ctx.strokeStyle = '#6366f1';
           ctx.lineWidth = 3;
@@ -1206,82 +1028,54 @@
           ctx.stroke();
         }
 
-        // Label
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 12px Space Mono';
+        ctx.font = 'bold 13px Space Mono';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(getCategoryEmoji(m.category), pos.x, pos.y);
+
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
+        ctx.font = '600 12px Space Grotesk';
+        ctx.fillText(m.title, pos.x, pos.y + size + 14);
       });
-
-      // Make nodes clickable
-      canvas.addEventListener('click', (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const x = e.clientX - rect.left;
-        const y = e.clientY - rect.top;
-
-        for (const m of memories) {
-          const pos = positions[m.id];
-          const dist = Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2);
-          if (dist < 20) {
-            selectMemory(m.id);
-            break;
-          }
-        }
-      }, { once: true });
     }
 
-    function renderTimelineView() {
+    function renderTimelineView(isDark) {
       const sorted = [...memories].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
       const padding = 60;
       const lineX = 80;
       const step = (canvas.height - padding * 2) / (sorted.length + 1);
 
-      // Draw timeline line
-      ctx.strokeStyle = document.body.classList.contains('dark-mode')
-        ? 'rgba(140, 130, 255, 0.3)'
-        : 'rgba(99, 102, 241, 0.2)';
+      ctx.strokeStyle = isDark ? 'rgba(140, 130, 255, 0.35)' : 'rgba(99, 102, 241, 0.25)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(lineX, padding);
       ctx.lineTo(lineX, canvas.height - padding);
       ctx.stroke();
 
-      // Draw events
       sorted.forEach((m, i) => {
         const y = padding + step * (i + 1);
         const isSelected = selectedMemory?.id === m.id;
         const size = isSelected ? 12 : 8;
 
-        // Dot
         ctx.fillStyle = isSelected ? '#6366f1' : getCategoryColor(m.category);
         ctx.beginPath();
         ctx.arc(lineX, y, size, 0, Math.PI * 2);
         ctx.fill();
 
-        // Label
-        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-light').trim() || '#1e293b';
+        ctx.fillStyle = isDark ? '#f1f5f9' : '#1e293b';
         ctx.font = '12px Space Grotesk';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${m.title} (${m.category})`, lineX + 30, y);
+        ctx.fillText(`${escapeHtml(m.title)} (${escapeHtml(m.category)})`, lineX + 30, y);
         ctx.fillText(formatDate(m.createdAt), lineX + 30, y + 16);
       });
     }
 
-    // ============================================
-    // EXPORT & IMPORT
-    // ============================================
-    function openExportModal() {
-      openModal('exportModal');
-    }
+    function openExportModal() { openModal('exportModal'); }
 
     function exportData() {
-      const data = {
-        version: '1.0',
-        exportedAt: new Date().toISOString(),
-        memories: memories
-      };
+      const data = { version: '1.1', exportedAt: new Date().toISOString(), memories };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1295,12 +1089,11 @@
     function importData() {
       const file = document.getElementById('importFile').files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
           const data = JSON.parse(e.target.result);
-          memories = data.memories || [];
+          memories = normalizeConnections(Array.isArray(data.memories) ? data.memories : []);
           saveMemoriesToStorage();
           updateMemoryList();
           renderCanvas();
@@ -1314,52 +1107,46 @@
       reader.readAsText(file);
     }
 
-    // ============================================
-    // ANALYTICS & SUGGESTIONS
-    // ============================================
     function viewAnalytics() {
       const categories = {};
       const tags = {};
-      let totalConnections = 0;
-
       memories.forEach(m => {
         categories[m.category] = (categories[m.category] || 0) + 1;
-        m.tags.forEach(t => {
-          tags[t] = (tags[t] || 0) + 1;
-        });
-        totalConnections += m.connections.length;
+        m.tags.forEach(t => { tags[t] = (tags[t] || 0) + 1; });
       });
 
-      const html = `
+      const avgImportance = memories.length
+        ? (memories.reduce((a, m) => a + (m.importance || 5), 0) / memories.length).toFixed(1)
+        : '0.0';
+
+      document.getElementById('analyticsContent').innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 16px;">
           <div>
-            <div style="font-weight: 600; margin-bottom: 12px;">📊 Category Breakdown</div>
+            <div style="font-weight: 600; margin-bottom: 12px;">&#128202; Category Breakdown</div>
             <div style="display: flex; flex-direction: column; gap: 8px;">
               ${Object.entries(categories).map(([cat, count]) => `
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <div>${getCategoryEmoji(cat)} ${cat}</div>
+                  <div>${getCategoryEmoji(cat)} ${escapeHtml(cat)}</div>
                   <div style="background: var(--primary); color: white; padding: 4px 8px; border-radius: 4px; font-weight: 600; font-size: 12px;">${count}</div>
                 </div>
               `).join('')}
             </div>
           </div>
           <div>
-            <div style="font-weight: 600; margin-bottom: 12px;">🏷️ Top Tags</div>
+            <div style="font-weight: 600; margin-bottom: 12px;">&#127991; Top Tags</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               ${Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([tag, count]) => `
-                <div style="background: var(--primary); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;">${tag} (${count})</div>
+                <div style="background: var(--primary); color: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600;">${escapeHtml(tag)} (${count})</div>
               `).join('')}
             </div>
           </div>
           <div>
-            <div style="font-weight: 600; margin-bottom: 4px;">🔗 Network Stats</div>
-            <div style="opacity: 0.7;">Total connections: ${Math.floor(totalConnections / 2)}</div>
-            <div style="opacity: 0.7;">Average importance: ${(memories.reduce((a, m) => a + (m.importance || 5), 0) / memories.length).toFixed(1)}/10</div>
+            <div style="font-weight: 600; margin-bottom: 4px;">&#128279; Network Stats</div>
+            <div style="opacity: 0.7;">Total connections: ${countUniqueConnections()}</div>
+            <div style="opacity: 0.7;">Average importance: ${avgImportance}/10</div>
           </div>
         </div>
       `;
-
-      document.getElementById('analyticsContent').innerHTML = html;
       openModal('analyticsModal');
     }
 
@@ -1374,20 +1161,16 @@
         for (let j = i + 1; j < memories.length; j++) {
           const m1 = memories[i];
           const m2 = memories[j];
-          let score = 0;
+          if (m1.connections.includes(m2.id) || m2.connections.includes(m1.id)) continue;
 
-          // Same tags
+          let score = 0;
           const commonTags = m1.tags.filter(t => m2.tags.includes(t));
           score += commonTags.length * 2;
-
-          // Same category
           if (m1.category === m2.category) score += 1;
-
-          // Similar titles
           if (m1.title.toLowerCase().includes(m2.title.toLowerCase()) ||
               m2.title.toLowerCase().includes(m1.title.toLowerCase())) score += 2;
 
-          if (score > 0 && !m1.connections.includes(j) && !m2.connections.includes(i)) {
+          if (score > 0) {
             suggestions.push({
               m1: m1.id,
               m2: m2.id,
@@ -1399,64 +1182,56 @@
       }
 
       if (suggestions.length === 0) {
-        showToast('No new connections suggested', 'info');
+        showToast('No new connections suggested', 'warning');
         return;
       }
 
       suggestions.sort((a, b) => b.score - a.score);
-      const html = `
+      document.getElementById('analyticsContent').innerHTML = `
         <div style="display: flex; flex-direction: column; gap: 12px;">
           ${suggestions.slice(0, 5).map((s, idx) => {
             const mem1 = memories.find(m => m.id === s.m1);
             const mem2 = memories.find(m => m.id === s.m2);
             return `
-              <div style="padding: 12px; background: var(--bg-light); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-weight: 600;">${idx + 1}. ${mem1.title} ↔️ ${mem2.title}</div>
-                <div style="font-size: 12px; opacity: 0.7;">${s.reason}</div>
+              <div style="padding: 12px; background: rgba(99, 102, 241, 0.1); border-radius: 8px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="font-weight: 600;">${idx + 1}. ${escapeHtml(mem1.title)} &harr; ${escapeHtml(mem2.title)}</div>
+                <div style="font-size: 12px; opacity: 0.7;">${escapeHtml(s.reason)}</div>
                 <button class="btn btn-primary" style="width: 100%; font-size: 12px;" onclick="connectMemories('${s.m1}', '${s.m2}')">Connect Now</button>
               </div>
             `;
           }).join('')}
         </div>
       `;
-
-      document.getElementById('analyticsContent').innerHTML = html;
       openModal('analyticsModal');
     }
 
     function connectMemories(id1, id2) {
       const m1 = memories.find(m => m.id === id1);
       const m2 = memories.find(m => m.id === id2);
-      const idx1 = memories.indexOf(m1);
-      const idx2 = memories.indexOf(m2);
+      if (!m1 || !m2) return;
 
-      if (!m1.connections.includes(idx2)) m1.connections.push(idx2);
-      if (!m2.connections.includes(idx1)) m2.connections.push(idx1);
+      if (!m1.connections.includes(id2)) m1.connections.push(id2);
+      if (!m2.connections.includes(id1)) m2.connections.push(id1);
 
       saveMemoriesToStorage();
       renderCanvas();
       renderStats();
+      closeModal('analyticsModal');
       showToast('Memories connected!', 'success');
     }
 
-    // ============================================
-    // UTILITY FUNCTIONS
-    // ============================================
     function showToast(message, type = 'success') {
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
       toast.textContent = message;
       document.body.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.animation = 'slideInUp 0.3s reverse';
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      setTimeout(() => toast.remove(), 3000);
     }
 
     function clearAllData() {
       if (!confirm('Delete all memories? This cannot be undone!')) return;
       memories = [];
+      selectedMemory = null;
       saveMemoriesToStorage();
       updateMemoryList();
       renderCanvas();
@@ -1465,33 +1240,21 @@
     }
 
     function getCategoryEmoji(cat) {
-      const map = {
-        'thought': '💭',
-        'skill': '🎓',
-        'experience': '🎯',
-        'idea': '💡',
-        'person': '👤'
-      };
-      return map[cat] || '⭐';
+      return {
+        thought: '\u{1F4AD}',
+        skill: '\u{1F393}',
+        experience: '\u{1F3AF}',
+        idea: '\u{1F4A1}',
+        person: '\u{1F464}'
+      }[cat] || '\u2B50';
     }
 
     function getCategoryColor(cat) {
-      const colors = {
-        'thought': '#8b5cf6',
-        'skill': '#06b6d4',
-        'experience': '#ec4899',
-        'idea': '#f59e0b',
-        'person': '#10b981'
-      };
-      return colors[cat] || '#6366f1';
+      return { thought: '#8b5cf6', skill: '#06b6d4', experience: '#ec4899', idea: '#f59e0b', person: '#10b981' }[cat] || '#6366f1';
     }
 
     function formatDate(isoString) {
-      const date = new Date(isoString);
-      const now = new Date();
-      const diff = now - date;
-      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-
+      const days = Math.floor((Date.now() - new Date(isoString)) / (1000 * 60 * 60 * 24));
       if (days === 0) return 'Today';
       if (days === 1) return 'Yesterday';
       if (days < 7) return `${days} days ago`;
@@ -1500,9 +1263,16 @@
       return `${Math.floor(days / 365)} years ago`;
     }
 
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = String(text || '');
+      return div.innerHTML;
+    }
+
     function generateId() {
-      return Math.random().toString(36).substr(2, 9);
+      return Math.random().toString(36).slice(2, 11);
     }
   </script>
 </body>
 </html>
+

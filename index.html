@@ -1,193 +1,16 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Exam app Nepal for students">
+    <meta name="description" content="Free online client-side document and image converter suite by Sanjay Subedi. Convert Word, PDF, PowerPoint, and images securely in your browser.">
     <meta name="theme-color" content="#5856d6">
     <title>Sanjay Subedi Converter v5.0 - Ultimate Client-Side Suite</title>
-
-    <style>
-        :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --accent: #5856d6;
-            --accent-hover: #434190;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --success: #10b981;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        body {
-            background-color: var(--bg-primary);
-            color: var(--text-main);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-        }
-
-        .sidebar {
-            width: 280px;
-            background-color: var(--bg-secondary);
-            border-right: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .sidebar h2 {
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            color: var(--text-main);
-            padding-bottom: 10px;
-            border-bottom: 2px solid var(--accent);
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .nav-group {
-            margin-bottom: 20px;
-        }
-
-        .nav-group-title {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            margin-bottom: 8px;
-            font-weight: bold;
-        }
-
-        .nav-btn {
-            width: 100%;
-            background: transparent;
-            border: 1px solid transparent;
-            color: var(--text-main);
-            padding: 10px 12px;
-            text-align: left;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-bottom: 5px;
-            transition: all 0.2s ease;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: center;
-            text-decoration: none;
-        }
-
-        .nav-btn:hover, .nav-btn.active {
-            background-color: var(--accent);
-            border-color: var(--accent);
-        }
-
-        .workspace {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        .header {
-            background-color: var(--bg-secondary);
-            padding: 15px 30px;
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .main-panel {
-            flex: 1;
-            padding: 30px;
-            overflow-y: auto;
-        }
-
-        .hero-banner {
-            background: linear-gradient(135deg, #1e293b, #0f172a);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            padding: 30px;
-            margin-bottom: 30px;
-        }
-
-        .hero-banner h1 {
-            font-size: 1.8rem;
-            margin-bottom: 10px;
-            color: var(--text-main);
-        }
-
-        .hero-banner p {
-            color: var(--text-muted);
-            font-size: 1rem;
-        }
-
-        .tools-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-            gap: 20px;
-        }
-
-        .tool-card {
-            background-color: var(--bg-secondary);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 20px;
-            text-decoration: none;
-            color: var(--text-main);
-            display: flex;
-            flex-direction: column;
-            transition: transform 0.2s ease, border-color 0.2s ease;
-        }
-
-        .tool-card:hover {
-            transform: translateY(-3px);
-            border-color: var(--accent);
-        }
-
-        .tool-card h3 {
-            font-size: 1.1rem;
-            margin-bottom: 8px;
-            color: var(--text-main);
-        }
-
-        .tool-card p {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.4;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/index.css">
 </head>
 <body>
 
-    <div class="sidebar">
-        <h2>HyperEngine v5.0</h2>
-        <div class="nav-group">
-            <div class="nav-group-title">Dashboard</div>
-            <a href="index.html" class="nav-btn active">Main Hub</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-group-title">Document Tools</div>
-            <a href="word-to-pdf.html" class="nav-btn">Word to PDF</a>
-            <a href="pdf-to-word.html" class="nav-btn">PDF to Word</a>
-            <a href="powerpoint-to-pdf.html" class="nav-btn">PowerPoint to PDF</a>
-            <a href="pdf-to-powerpoint.html" class="nav-btn">PDF to PowerPoint</a>
-        </div>
-        <div class="nav-group">
-            <div class="nav-group-title">Image Tools</div>
-            <a href="image-resizer.html" class="nav-btn">Image Resizer</a>
-            <a href="image-merge.html" class="nav-btn">Image Attach & Merger</a>
-            <a href="images-to-pdf.html" class="nav-btn">Images to PDF</a>
-            <a href="pdf-to-images.html" class="nav-btn">PDF to Images</a>
-        </div>
-    </div>
+    <div class="sidebar" id="app-sidebar"></div>
 
     <div class="workspace">
         <div class="header">
@@ -195,7 +18,7 @@
             <span style="font-size: 0.85rem; color: var(--success);">● Client-Side Secure Suite Online</span>
         </div>
 
-        <div class="main-panel">
+        <div class="dashboard-panel">
             <div class="hero-banner">
                 <h1>Welcome to Sanjay Subedi Converter v5.0</h1>
                 <p>Select a conversion tool below to get started instantly with zero server uploads.</p>
@@ -238,5 +61,6 @@
         </div>
     </div>
 
+    <script src="assets/index.js"></script>
 </body>
 </html>

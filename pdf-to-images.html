@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -6,144 +6,142 @@
     <meta name="description" content="Extract individual pages from any PDF document and convert them into high-resolution JPG or PNG images securely in your browser.">
     <meta name="theme-color" content="#5856d6">
     <title>PDF to Images Converter - Sanjay Subedi Converter</title>
-    
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
-
-    <style>
-        :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --accent: #5856d6;
-            --accent-hover: #434190;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --success: #10b981;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 280px; background-color: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; }
-        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: var(--text-main); padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; letter-spacing: 1px; }
-        .nav-group { margin-bottom: 20px; }
-        .nav-group-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: bold; }
-        .nav-btn { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text-main); padding: 10px 12px; text-align: left; border-radius: 6px; cursor: pointer; margin-bottom: 5px; transition: all 0.2s ease; font-size: 0.9rem; display: flex; align-items: center; text-decoration: none; }
-        .nav-btn:hover, .nav-btn.active { background-color: var(--accent); border-color: var(--accent); }
-        .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { background-color: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .main-panel { flex: 1; display: flex; overflow: hidden; }
-        .tool-container { flex: 3; padding: 30px; overflow-y: auto; }
-        .tool-section { background: var(--bg-secondary); padding: 25px; border-radius: 8px; border: 1px solid var(--border); }
-        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15, 23, 42, 0.4); margin-bottom: 20px; transition: border-color 0.3s ease; }
-        .dropzone:hover { border-color: var(--accent); }
-        .input-group { margin-bottom: 15px; }
-        .input-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-muted); }
-        .input-group select { width: 100%; padding: 10px; background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-main); border-radius: 6px; font-size: 0.95rem; }
-        .action-btn { background-color: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-        .action-btn:hover { background-color: var(--accent-hover); }
-        .preview-panel { flex: 2; background-color: rgba(30, 41, 59, 0.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
-        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; font-size: 0.95rem; }
-        .live-logs { padding: 15px; font-family: monospace; font-size: 0.85rem; color: var(--success); max-height: 150px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
-        .visual-preview-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
-        .preview-thumb { max-width: 100%; max-height: 180px; border: 1px solid var(--border); border-radius: 4px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-    </style>
+    <link rel="stylesheet" href="assets/index.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
-    <div class="sidebar">
-        <h2>HyperEngine v5.0</h2>
-        <div class="nav-group">
-            <div class="nav-group-title">Navigation</div>
-            <a href="index.html" class="nav-btn">← Back to Dashboard</a>
-            <a href="pdf-to-images.html" class="nav-btn active">PDF to Images</a>
-        </div>
-    </div>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
     <div class="workspace">
         <div class="header">
             <h1>PDF to Images Converter</h1>
             <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
         </div>
+
         <div class="main-panel">
             <div class="tool-container">
                 <div class="tool-section">
-                    <div class="dropzone" onclick="document.getElementById('pdf-img-input').click()">
-                        <p>Upload your PDF file to extract pages into image files</p>
-                        <input type="file" id="pdf-img-input" accept="application/pdf" style="display:none;" onchange="handleFileSelect(this)">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Drop a PDF file here or click to upload</p>
+                        <input type="file" id="pdf-img-input" accept="application/pdf,.pdf" style="display:none;">
                     </div>
                     <div class="input-group">
-                        <label>Image Output Format</label>
+                        <label>Output Image Format</label>
                         <select id="image-format">
-                            <option value="image/png">PNG (High Quality Lossless)</option>
-                            <option value="image/jpeg">JPEG (Compressed)</option>
+                            <option value="image/png">PNG (Lossless High Quality)</option>
+                            <option value="image/jpeg">JPG (Compact File Size)</option>
                         </select>
                     </div>
-                    <button class="action-btn" onclick="executePdfToImages()">Convert & Download All Pages</button>
+                    <button class="action-btn" id="convert-btn" disabled>Extract &amp; Download All Pages</button>
                 </div>
             </div>
+
             <div class="preview-panel">
-                <div class="preview-header">Live Step & Render Preview</div>
-                <div class="live-logs" id="log-console">&gt; PDF to Images tool initialized. Upload a PDF.</div>
+                <div class="preview-header">Rendered Pages Preview</div>
+                <div class="live-logs" id="log-console">&gt; PDF to Images tool initialized. Upload a PDF file.</div>
                 <div class="visual-preview-box" id="preview-display">
-                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No pages extracted yet.</span>
                 </div>
             </div>
         </div>
     </div>
+
+    <script src="assets/index.js"></script>
     <script>
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
         let loadedPdfDoc = null;
+        let baseFileName = 'Page';
 
-        function logAction(msg) {
-            const consoleEl = document.getElementById('log-console');
-            if (consoleEl) { consoleEl.innerHTML += `<br>&gt; ${msg}`; consoleEl.scrollTop = consoleEl.scrollHeight; }
-        }
+        async function handlePdfFile(file) {
+            if (!file) return;
+            if (file.type && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                alert('Please select a valid PDF file.');
+                return;
+            }
 
-        function handleFileSelect(inputElement) {
-            const file = inputElement.files[0];
-            if(!file) return;
-            logAction(`Loading PDF: ${file.name}`);
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const typedarray = new Uint8Array(e.target.result);
-                pdfjsLib.getDocument(typedarray).promise.then(pdf => {
-                    loadedPdfDoc = pdf;
-                    logAction(`PDF loaded successfully. Pages available: ${pdf.numPages}`);
-                });
-            };
-            reader.readAsArrayBuffer(file);
+            baseFileName = file.name.replace(/\.pdf$/i, '');
+            document.getElementById('convert-btn').disabled = true;
+            document.getElementById('dropzone-text').textContent = 'Loading ' + file.name + '...';
+            logAction('Loading PDF: ' + file.name);
+
+            try {
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                loadedPdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+                document.getElementById('dropzone').classList.add('loaded');
+                document.getElementById('dropzone-text').textContent = file.name + ' (' + loadedPdfDoc.numPages + ' pages)';
+                document.getElementById('convert-btn').disabled = false;
+                logAction('PDF loaded successfully. Pages available: ' + loadedPdfDoc.numPages);
+            } catch (error) {
+                logAction('Error: Failed to load PDF file.');
+                document.getElementById('dropzone-text').textContent = 'Drop a PDF file here or click to upload';
+            } finally {
+                document.getElementById('pdf-img-input').value = '';
+            }
         }
 
         async function executePdfToImages() {
-            if(!loadedPdfDoc) { alert("Please select a PDF document first."); return; }
-            logAction("Rendering pages to canvas frames...");
+            if (!loadedPdfDoc) return;
+            const btn = document.getElementById('convert-btn');
             const previewBox = document.getElementById('preview-display');
+            btn.disabled = true;
             previewBox.innerHTML = '';
 
             const format = document.getElementById('image-format').value;
             const extension = format === 'image/png' ? 'png' : 'jpg';
 
-            for(let i = 1; i <= loadedPdfDoc.numPages; i++) {
-                const page = await loadedPdfDoc.getPage(i);
-                const viewport = page.getViewport({ scale: 1.5 });
-                const canvas = document.createElement('canvas');
-                const context = canvas.getContext('2d');
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
+            try {
+                for (let i = 1; i <= loadedPdfDoc.numPages; i++) {
+                    btn.textContent = 'Extracting page ' + i + ' of ' + loadedPdfDoc.numPages + '...';
+                    const page = await loadedPdfDoc.getPage(i);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d', { alpha: false });
+                    canvas.height = Math.ceil(viewport.height);
+                    canvas.width = Math.ceil(viewport.width);
+                    context.fillStyle = '#ffffff';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
 
-                await page.render({ canvasContext: context, viewport: viewport }).promise;
-                const dataUrl = canvas.toDataURL(format);
+                    await page.render({ canvasContext: context, viewport }).promise;
+                    const dataUrl = canvas.toDataURL(format, 0.92);
 
-                const img = document.createElement('img');
-                img.src = dataUrl;
-                img.className = 'preview-thumb';
-                previewBox.appendChild(img);
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.className = 'preview-thumb';
+                    previewBox.appendChild(img);
 
-                const downloadLink = document.createElement('a');
-                downloadLink.download = `Page_${i}.${extension}`;
-                downloadLink.href = dataUrl;
-                downloadLink.click();
-                logAction(`Rendered and downloaded Page ${i}`);
+                    const downloadLink = document.createElement('a');
+                    downloadLink.download = baseFileName + '_Page_' + i + '.' + extension;
+                    downloadLink.href = dataUrl;
+                    document.body.appendChild(downloadLink);
+                    downloadLink.click();
+                    downloadLink.remove();
+                    logAction('Rendered and downloaded Page ' + i);
+                    await new Promise(r => setTimeout(r, 150));
+                }
+                logAction('Success: All pages converted to images.');
+            } catch (error) {
+                logAction('Error extracting images: ' + (error.message || 'Unknown error'));
+            } finally {
+                btn.textContent = 'Extract & Download All Pages';
+                btn.disabled = false;
             }
-            logAction("Success: All pages converted to images.");
         }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('pdf-img-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => handlePdfFile(e.target.files[0]));
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handlePdfFile(e.dataTransfer.files[0]);
+        });
+        document.getElementById('convert-btn').addEventListener('click', executePdfToImages);
     </script>
 </body>
 </html>
+

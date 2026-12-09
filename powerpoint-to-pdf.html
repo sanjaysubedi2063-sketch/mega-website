@@ -1,128 +1,188 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Convert your PowerPoint presentations (PPT, PPTX) into secure, shareable PDF documents instantly within your browser securely.">
+    <meta name="description" content="Extract slide content from PowerPoint (.pptx) presentations and convert into clean PDF documents in your browser.">
     <meta name="theme-color" content="#5856d6">
     <title>PowerPoint to PDF Converter - Sanjay Subedi Converter</title>
-    
+    <link rel="stylesheet" href="assets/index.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-    <style>
-        :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --accent: #5856d6;
-            --accent-hover: #434190;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --success: #10b981;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 280px; background-color: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; }
-        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: var(--text-main); padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; letter-spacing: 1px; }
-        .nav-group { margin-bottom: 20px; }
-        .nav-group-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: bold; }
-        .nav-btn { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text-main); padding: 10px 12px; text-align: left; border-radius: 6px; cursor: pointer; margin-bottom: 5px; transition: all 0.2s ease; font-size: 0.9rem; display: flex; align-items: center; text-decoration: none; }
-        .nav-btn:hover, .nav-btn.active { background-color: var(--accent); border-color: var(--accent); }
-        .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { background-color: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .main-panel { flex: 1; display: flex; overflow: hidden; }
-        .tool-container { flex: 3; padding: 30px; overflow-y: auto; }
-        .tool-section { background: var(--bg-secondary); padding: 25px; border-radius: 8px; border: 1px solid var(--border); }
-        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15, 23, 42, 0.4); margin-bottom: 20px; transition: border-color 0.3s ease; }
-        .dropzone:hover { border-color: var(--accent); }
-        .action-btn { background-color: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-        .action-btn:hover { background-color: var(--accent-hover); }
-        .preview-panel { flex: 2; background-color: rgba(30, 41, 59, 0.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
-        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; font-size: 0.95rem; }
-        .live-logs { padding: 15px; font-family: monospace; font-size: 0.85rem; color: var(--success); max-height: 150px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
-        .visual-preview-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
-        .preview-thumb { max-width: 100%; border: 1px solid var(--border); border-radius: 4px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-    </style>
 </head>
 <body>
-    <div class="sidebar">
-        <h2>HyperEngine v5.0</h2>
-        <div class="nav-group">
-            <div class="nav-group-title">Navigation</div>
-            <a href="index.html" class="nav-btn">← Back to Dashboard</a>
-            <a href="powerpoint-to-pdf.html" class="nav-btn active">PowerPoint to PDF</a>
-        </div>
-    </div>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
     <div class="workspace">
         <div class="header">
             <h1>PowerPoint to PDF Converter</h1>
             <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
         </div>
+
         <div class="main-panel">
             <div class="tool-container">
                 <div class="tool-section">
-                    <div class="dropzone" onclick="document.getElementById('ppt-pdf-input').click()">
-                        <p>Upload your PowerPoint presentation file (.ppt, .pptx)</p>
-                        <input type="file" id="ppt-pdf-input" accept=".ppt,.pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint" style="display:none;" onchange="handleFileSelect(this)">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Drop a PowerPoint (.pptx) file here or click to upload</p>
+                        <input type="file" id="ppt-input" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" style="display:none;">
                     </div>
-                    <button class="action-btn" onclick="executePptToPdf()">Convert & Download PDF Document</button>
+                    <button class="action-btn" id="convert-btn" disabled>Convert Slides &amp; Download PDF</button>
+                    <div class="tool-note">Extracts slide headings and body text from .pptx files in slide order and compiles a landscape PDF deck.</div>
                 </div>
             </div>
+
             <div class="preview-panel">
-                <div class="preview-header">Live Step & Render Preview</div>
-                <div class="live-logs" id="log-console">&gt; PowerPoint to PDF tool initialized. Upload presentation file.</div>
+                <div class="preview-header">Slide Deck Preview</div>
+                <div class="live-logs" id="log-console">&gt; PowerPoint to PDF tool initialized. Upload a .pptx file.</div>
                 <div class="visual-preview-box" id="preview-display">
-                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No presentation loaded yet.</span>
                 </div>
             </div>
         </div>
     </div>
-    <script>
-        let stagedPptFile = null;
 
-        function logAction(msg) {
-            const consoleEl = document.getElementById('log-console');
-            if (consoleEl) { consoleEl.innerHTML += `<br>&gt; ${msg}`; consoleEl.scrollTop = consoleEl.scrollHeight; }
+    <script src="assets/index.js"></script>
+    <script>
+        let extractedSlides = [];
+        let loadedTitle = 'Converted_Presentation';
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
 
-        function handleFileSelect(inputElement) {
-            const file = inputElement.files[0];
-            if(!file) return;
-            stagedPptFile = file;
-            logAction(`Loaded presentation file: ${file.name}`);
-            
-            const previewBox = document.getElementById('preview-display');
-            previewBox.innerHTML = `<div style="padding: 20px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: 6px; text-align: center; width: 100%;">
-                <p style="color: var(--text-main); font-weight: bold; margin-bottom: 5px;">${file.name}</p>
-                <p style="color: var(--text-muted); font-size: 0.85rem;">Size: ${(file.size / 1024).toFixed(2)} KB</p>
-            </div>`;
+        async function handlePptxFile(file) {
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith('.pptx')) {
+                alert('Please upload a .pptx file. If you have an older .ppt file, save it as .pptx in PowerPoint first.');
+                return;
+            }
+
+            loadedTitle = file.name.replace(/\.pptx$/i, '');
+            extractedSlides = [];
+            document.getElementById('convert-btn').disabled = true;
+            document.getElementById('dropzone-text').textContent = 'Parsing ' + file.name + '...';
+            logAction('Reading presentation archive: ' + file.name);
+
+            try {
+                const zip = await JSZip.loadAsync(await file.arrayBuffer());
+                const slidePaths = Object.keys(zip.files)
+                    .filter(name => /^ppt\/slides\/slide\d+\.xml$/i.test(name))
+                    .sort((a, b) => {
+                        const numA = parseInt(a.match(/slide(\d+)\.xml/i)[1], 10);
+                        const numB = parseInt(b.match(/slide(\d+)\.xml/i)[1], 10);
+                        return numA - numB;
+                    });
+
+                if (slidePaths.length === 0) {
+                    throw new Error('No slides found inside this .pptx archive.');
+                }
+
+                const parser = new DOMParser();
+                const previewBox = document.getElementById('preview-display');
+                previewBox.innerHTML = '';
+
+                for (let i = 0; i < slidePaths.length; i++) {
+                    const xmlText = await zip.files[slidePaths[i]].async('string');
+                    const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+                    const paragraphs = Array.from(xmlDoc.getElementsByTagName('a:p'))
+                        .map(p => Array.from(p.getElementsByTagName('a:t')).map(t => t.textContent).join('').trim())
+                        .filter(Boolean);
+
+                    const slideObj = {
+                        number: i + 1,
+                        title: paragraphs[0] || ('Slide ' + (i + 1)),
+                        body: paragraphs.slice(1)
+                    };
+                    extractedSlides.push(slideObj);
+
+                    const card = document.createElement('div');
+                    card.style.cssText = 'width: 100%; background: #ffffff; color: #0f172a; padding: 16px; border-radius: 6px; border-left: 4px solid #5856d6; box-shadow: 0 2px 6px rgba(0,0,0,0.25);';
+                    card.innerHTML = `
+                        <div style="font-size: 0.75rem; color: #64748b; font-weight: bold; margin-bottom: 4px;">SLIDE ${slideObj.number}</div>
+                        <div style="font-size: 1rem; font-weight: bold; margin-bottom: 8px;">${escapeHtml(slideObj.title)}</div>
+                        <div style="font-size: 0.85rem; color: #334155; line-height: 1.45;">
+                            ${slideObj.body.length ? slideObj.body.map(line => '<p style="margin-bottom:4px;">&bull; ' + escapeHtml(line) + '</p>').join('') : '<em>(No additional body text)</em>'}
+                        </div>
+                    `;
+                    previewBox.appendChild(card);
+                }
+
+                document.getElementById('dropzone').classList.add('loaded');
+                document.getElementById('dropzone-text').textContent = file.name + ' (' + extractedSlides.length + ' slides)';
+                document.getElementById('convert-btn').disabled = false;
+                logAction('Parsed ' + extractedSlides.length + ' slides successfully.');
+            } catch (error) {
+                logAction('Error: ' + (error.message || 'Failed to parse PPTX file.'));
+                document.getElementById('dropzone-text').textContent = 'Drop a PowerPoint (.pptx) file here or click to upload';
+            } finally {
+                document.getElementById('ppt-input').value = '';
+            }
         }
 
         function executePptToPdf() {
-            if(!stagedPptFile) { alert("Please upload a PowerPoint presentation file first."); return; }
-            logAction("Processing presentation package layout...");
-            
+            if (extractedSlides.length === 0) return;
+            logAction('Compiling landscape PDF presentation...');
+
             const { jsPDF } = window.jspdf;
-            const pdfDoc = new jsPDF({ orientation: 'landscape' });
+            const pdfDoc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+            const pageW = pdfDoc.internal.pageSize.getWidth();
+            const pageH = pdfDoc.internal.pageSize.getHeight();
 
-            // Generate a formatted client-side document container layout representing slides
-            pdfDoc.setFont("helvetica", "bold");
-            pdfDoc.setFontSize(22);
-            pdfDoc.text("PowerPoint Presentation Document", 20, 20);
-            
-            pdfDoc.setFont("helvetica", "normal");
-            pdfDoc.setFontSize(14);
-            pdfDoc.text(`Source File: ${stagedPptFile.name}`, 20, 35);
-            pdfDoc.text("Converted via Sanjay Subedi Converter v5.0 Client-Side Engine.", 20, 45);
-            
-            pdfDoc.line(20, 55, 275, 55);
+            extractedSlides.forEach((slide, idx) => {
+                if (idx > 0) pdfDoc.addPage();
 
-            pdfDoc.setFontSize(12);
-            pdfDoc.text("[Slide Layout 1]: Presentation structural contents wrapper compiled successfully.", 20, 75);
+                pdfDoc.setFillColor(88, 86, 214);
+                pdfDoc.rect(0, 0, pageW, 14, 'F');
+                pdfDoc.setTextColor(255, 255, 255);
+                pdfDoc.setFont('helvetica', 'bold');
+                pdfDoc.setFontSize(10);
+                pdfDoc.text(loadedTitle, 15, 9);
+                pdfDoc.text('Slide ' + slide.number + ' / ' + extractedSlides.length, pageW - 35, 9);
 
-            pdfDoc.save("Converted_Presentation.pdf");
-            logAction("Success: Presentation successfully exported into secure PDF document.");
+                pdfDoc.setTextColor(15, 23, 42);
+                pdfDoc.setFontSize(20);
+                const titleLines = pdfDoc.splitTextToSize(slide.title, pageW - 30);
+                pdfDoc.text(titleLines, 15, 30);
+
+                let cursorY = 30 + titleLines.length * 9 + 6;
+                pdfDoc.setDrawColor(203, 213, 225);
+                pdfDoc.line(15, cursorY - 3, pageW - 15, cursorY - 3);
+
+                pdfDoc.setFont('helvetica', 'normal');
+                pdfDoc.setFontSize(12);
+                pdfDoc.setTextColor(51, 65, 85);
+
+                slide.body.forEach(line => {
+                    const wrapped = pdfDoc.splitTextToSize('\u2022 ' + line, pageW - 34);
+                    if (cursorY + wrapped.length * 6 > pageH - 15) {
+                        pdfDoc.addPage();
+                        cursorY = 22;
+                    }
+                    pdfDoc.text(wrapped, 17, cursorY);
+                    cursorY += wrapped.length * 6 + 3;
+                });
+            });
+
+            pdfDoc.save(loadedTitle + '.pdf');
+            logAction('Success: Exported ' + loadedTitle + '.pdf');
         }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('ppt-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => handlePptxFile(e.target.files[0]));
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handlePptxFile(e.dataTransfer.files[0]);
+        });
+        document.getElementById('convert-btn').addEventListener('click', executePptToPdf);
     </script>
 </body>
 </html>

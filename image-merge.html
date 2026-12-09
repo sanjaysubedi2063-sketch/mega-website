@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -6,65 +6,23 @@
     <meta name="description" content="Attach, stack, and merge multiple images into a single combined file layout instantly in your web browser securely.">
     <meta name="theme-color" content="#5856d6">
     <title>Image Attach & Merger Tool - Sanjay Subedi Converter</title>
-
-    <style>
-        :root {
-            --bg-primary: #0f172a;
-            --bg-secondary: #1e293b;
-            --accent: #5856d6;
-            --accent-hover: #434190;
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: #334155;
-            --success: #10b981;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background-color: var(--bg-primary); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
-        .sidebar { width: 280px; background-color: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 20px; overflow-y: auto; }
-        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; color: var(--text-main); padding-bottom: 10px; border-bottom: 2px solid var(--accent); text-transform: uppercase; letter-spacing: 1px; }
-        .nav-group { margin-bottom: 20px; }
-        .nav-group-title { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; font-weight: bold; }
-        .nav-btn { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text-main); padding: 10px 12px; text-align: left; border-radius: 6px; cursor: pointer; margin-bottom: 5px; transition: all 0.2s ease; font-size: 0.9rem; display: flex; align-items: center; text-decoration: none; }
-        .nav-btn:hover, .nav-btn.active { background-color: var(--accent); border-color: var(--accent); }
-        .workspace { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-        .header { background-color: var(--bg-secondary); padding: 15px 30px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
-        .main-panel { flex: 1; display: flex; overflow: hidden; }
-        .tool-container { flex: 3; padding: 30px; overflow-y: auto; }
-        .tool-section { background: var(--bg-secondary); padding: 25px; border-radius: 8px; border: 1px solid var(--border); }
-        .dropzone { border: 2px dashed var(--border); padding: 40px 20px; text-align: center; border-radius: 8px; cursor: pointer; background: rgba(15, 23, 42, 0.4); margin-bottom: 20px; transition: border-color 0.3s ease; }
-        .dropzone:hover { border-color: var(--accent); }
-        .input-group { margin-bottom: 15px; }
-        .input-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; color: var(--text-muted); }
-        .input-group select { width: 100%; padding: 10px; background: var(--bg-primary); border: 1px solid var(--border); color: var(--text-main); border-radius: 6px; font-size: 0.95rem; }
-        .action-btn { background-color: var(--accent); color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
-        .action-btn:hover { background-color: var(--accent-hover); }
-        .preview-panel { flex: 2; background-color: rgba(30, 41, 59, 0.5); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
-        .preview-header { padding: 15px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); font-weight: bold; font-size: 0.95rem; }
-        .live-logs { padding: 15px; font-family: monospace; font-size: 0.85rem; color: var(--success); max-height: 150px; overflow-y: auto; background: #090d16; border-bottom: 1px solid var(--border); }
-        .visual-preview-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
-        .preview-thumb { max-width: 100%; max-height: 150px; border: 1px solid var(--border); border-radius: 4px; background: white; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-    </style>
+    <link rel="stylesheet" href="assets/index.css">
 </head>
 <body>
-    <div class="sidebar">
-        <h2>HyperEngine v5.0</h2>
-        <div class="nav-group">
-            <div class="nav-group-title">Navigation</div>
-            <a href="index.html" class="nav-btn">← Back to Dashboard</a>
-            <a href="image-merge.html" class="nav-btn active">Image Attach & Merger</a>
-        </div>
-    </div>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
     <div class="workspace">
         <div class="header">
-            <h1>Image Attach & Merger Tool</h1>
+            <h1>Image Attach &amp; Merger Tool</h1>
             <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
         </div>
         <div class="main-panel">
             <div class="tool-container">
                 <div class="tool-section">
-                    <div class="dropzone" onclick="document.getElementById('merge-input').click()">
-                        <p>Select multiple images to combine layout</p>
-                        <input type="file" id="merge-input" accept="image/*" multiple style="display:none;" onchange="handleFileSelect(this)">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Drop or select multiple images to combine layout</p>
+                        <input type="file" id="merge-input" accept="image/*" multiple style="display:none;">
                     </div>
                     <div class="input-group">
                         <label>Merge Direction Layout</label>
@@ -73,11 +31,11 @@
                             <option value="horizontal">Horizontal (Side-by-Side)</option>
                         </select>
                     </div>
-                    <button class="action-btn" onclick="executeImageMerge()">Merge & Download Image</button>
+                    <button class="action-btn" onclick="executeImageMerge()">Merge &amp; Download Image</button>
                 </div>
             </div>
             <div class="preview-panel">
-                <div class="preview-header">Live Step & Render Preview</div>
+                <div class="preview-header">Live Step &amp; Render Preview</div>
                 <div class="live-logs" id="log-console">&gt; Image Merger tool initialized. Select images.</div>
                 <div class="visual-preview-box" id="preview-display">
                     <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
@@ -85,41 +43,59 @@
             </div>
         </div>
     </div>
+
+    <script src="assets/index.js"></script>
     <script>
         let mergeImagesList = [];
 
-        function logAction(msg) {
-            const consoleEl = document.getElementById('log-console');
-            if (consoleEl) { consoleEl.innerHTML += `<br>&gt; ${msg}`; consoleEl.scrollTop = consoleEl.scrollHeight; }
-        }
-
-        function handleFileSelect(inputElement) {
-            const previewBox = document.getElementById('preview-display');
-            previewBox.innerHTML = '';
-            mergeImagesList = [];
-            const files = inputElement.files;
-            if(!files || files.length === 0) return;
-
-            Array.from(files).forEach((file, index) => {
+        function loadImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file.type.startsWith('image/')) {
+                    reject(new Error('Invalid image file: ' + file.name));
+                    return;
+                }
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const img = new Image();
                     img.src = e.target.result;
                     img.className = 'preview-thumb';
-                    img.onload = function() {
-                        mergeImagesList.push(img);
-                        logAction(`Loaded image [${index + 1}]: ${file.name} (${img.width}x${img.height}px)`);
-                        previewBox.appendChild(img);
-                    };
+                    img.onload = () => resolve({ img, name: file.name });
+                    img.onerror = reject;
                 };
+                reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
         }
 
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList || []);
+            if (files.length === 0) return;
+
+            const previewBox = document.getElementById('preview-display');
+            previewBox.innerHTML = '';
+            mergeImagesList = [];
+
+            try {
+                const loaded = await Promise.all(files.map(loadImageFile));
+                mergeImagesList = loaded.map(item => item.img);
+                document.getElementById('dropzone').classList.add('loaded');
+                document.getElementById('dropzone-text').textContent = `${loaded.length} image(s) ready to merge`;
+                loaded.forEach((item, index) => {
+                    logAction(`Loaded image [${index + 1}]: ${item.name} (${item.img.width}x${item.img.height}px)`);
+                    previewBox.appendChild(item.img);
+                });
+            } catch (err) {
+                logAction('Error: Failed to load one or more selected images.');
+            }
+        }
+
         function executeImageMerge() {
-            if(mergeImagesList.length === 0) { alert("Please select multiple images first."); return; }
-            logAction("Processing canvas merge layout...");
-            
+            if (mergeImagesList.length === 0) {
+                alert('Please select multiple images first.');
+                return;
+            }
+            logAction('Processing canvas merge layout...');
+
             const direction = document.getElementById('merge-direction').value;
             let totalWidth = 0;
             let totalHeight = 0;
@@ -136,19 +112,31 @@
                 });
             }
 
+            const MAX_DIM = 16000;
+            const scale = Math.min(1, MAX_DIM / Math.max(totalWidth, totalHeight));
+            const outW = Math.max(1, Math.round(totalWidth * scale));
+            const outH = Math.max(1, Math.round(totalHeight * scale));
+            if (scale < 1) {
+                logAction(`Scaled output proportionally to ${outW}x${outH}px to stay within browser canvas limits.`);
+            }
+
             const canvas = document.createElement('canvas');
-            canvas.width = totalWidth;
-            canvas.height = totalHeight;
+            canvas.width = outW;
+            canvas.height = outH;
             const ctx = canvas.getContext('2d');
 
             let currentOffset = 0;
             mergeImagesList.forEach(img => {
+                const drawW = Math.round(img.width * scale);
+                const drawH = Math.round(img.height * scale);
                 if (direction === 'vertical') {
-                    ctx.drawImage(img, 0, currentOffset);
-                    currentOffset += img.height;
+                    const xOffset = Math.floor((outW - drawW) / 2);
+                    ctx.drawImage(img, xOffset, currentOffset, drawW, drawH);
+                    currentOffset += drawH;
                 } else {
-                    ctx.drawImage(img, currentOffset, 0);
-                    currentOffset += img.width;
+                    const yOffset = Math.floor((outH - drawH) / 2);
+                    ctx.drawImage(img, currentOffset, yOffset, drawW, drawH);
+                    currentOffset += drawW;
                 }
             });
 
@@ -162,11 +150,23 @@
             previewBox.appendChild(resultImg);
 
             const downloadLink = document.createElement('a');
-            downloadLink.download = `Merged_Image_${totalWidth}x${totalHeight}.png`;
+            downloadLink.download = `Merged_Image_${outW}x${outH}.png`;
             downloadLink.href = mergedDataUrl;
             downloadLink.click();
-            logAction("Success: Images successfully merged and downloaded.");
+            logAction('Success: Images successfully merged and downloaded.');
         }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('merge-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => { handleFiles(e.target.files); input.value = ''; });
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
     </script>
 </body>
 </html>
