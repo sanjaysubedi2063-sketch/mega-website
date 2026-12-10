@@ -1,0 +1,20 @@
+﻿{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Test All Converter Tools",
+      "type": "shell",
+      "command": "${workspaceFolder}\\converter-backend\\.venv\\Scripts\\python.exe",
+      "args": ["${workspaceFolder}\\scripts\\test_all_tools.py"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "new"
+      },
+      "problemMatcher": []
+    }
+  ]
+}
