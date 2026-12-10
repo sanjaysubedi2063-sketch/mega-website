@@ -1,0 +1,1276 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Convert PDF documents into structured, editable Word (.docx) files securely in your browser.">
+    <meta name="theme-color" content="#5856d6">
+    <title>PDF to Word Converter - Sanjay Subedi Converter</title>
+    <link rel="stylesheet" href="assets/index.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+</head>
+<body>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
+    <div class="workspace">
+        <div class="header">
+            <h1>PDF to Word Converter</h1>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Hybrid High-Fidelity &amp; Client-Side Execution</span>
+        </div>
+
+        <div class="main-panel">
+            <div class="tool-container">
+                <div class="tool-section">
+                    <div class="dropzone" id="dropzone" tabindex="0">
+                        <p id="dropzone-text">Drop a PDF here or click to upload</p>
+                        <input type="file" id="file-input" accept="application/pdf,.pdf" style="display:none;">
+                    </div>
+                    <div class="input-group">
+                        <label for="conversion-mode">Conversion Mode</label>
+                        <select id="conversion-mode">
+                            <option value="structured">Structured Editable Word (Browser Engine: Text, Figures, Tables &amp; TOC)</option>
+                            <option value="backend">High-Fidelity Backend Engine (FastAPI / PyMuPDF with Browser Fallback)</option>
+                            <option value="image">Exact Page Snapshots (High-Res Visual Replica)</option>
+                        </select>
+                    </div>
+                    <button class="action-btn" id="convert-btn" disabled>Convert to Word (.docx)</button>
+                    <div class="tool-note">Preserves flowing paragraphs, de-hyphenated wraps, grouped code blocks, spanning tables, dot-leader TOCs, equations, and embedded diagrams.</div>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="preview-header" id="preview-title">Word Output Preview</div>
+                <div class="live-logs" id="log-console">&gt; PDF to Word tool initialized. Upload a PDF file.</div>
+                <div class="visual-preview-box" id="preview-display">
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/index.js"></script>
+    <script>
+        'use strict';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let pdfDocument = null;
+        let currentPdfFile = null;
+        let outputName = 'Converted_Document.docx';
+        let busy = false;
+
+        function safeLog(msg) {
+            if (typeof logAction === 'function') {
+                logAction(msg);
+            } else {
+                const el = document.getElementById('log-console');
+                if (el) el.textContent += '\n> ' + msg;
+            }
+        }
+
+        function setBusy(value) {
+            busy = value;
+            document.getElementById('convert-btn').disabled = value || !pdfDocument;
+        }
+
+        function sanitizeXmlText(str) {
+            return String(str || '')
+                .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+                .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '');
+        }
+
+        function setEmptyPreview(message) {
+            const box = document.getElementById('preview-display');
+            box.replaceChildren();
+            const span = document.createElement('span');
+            span.style.cssText = 'color: var(--text-muted); font-size: 0.9rem; margin-top: 40px; text-align: center;';
+            span.textContent = message;
+            box.appendChild(span);
+        }
+
+        function dataUrlToBytes(dataUrl) {
+            const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return bytes;
+        }
+
+        function joinWrappedLines(lines) {
+            if (!lines || lines.length === 0) return '';
+            let out = lines[0].trim();
+            for (let i = 1; i < lines.length; i++) {
+                const next = lines[i].trim();
+                if (!next) continue;
+                if (/[a-zA-Z]{2,}-$/.test(out) && /^[a-z]/.test(next)) {
+                    out = out.slice(0, -1) + next;
+                } else {
+                    out += ' ' + next;
+                }
+            }
+            return out.replace(/\s+/g, ' ').trim();
+        }
+
+        async function loadPdf(file) {
+            if (!file) return;
+            if (file.type && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                safeLog('Please select a valid PDF file.');
+                return;
+            }
+
+            setBusy(true);
+            pdfDocument = null;
+            currentPdfFile = file;
+            document.getElementById('dropzone').classList.remove('loaded');
+            document.getElementById('dropzone-text').textContent = 'Loading ' + file.name + '...';
+            setEmptyPreview('Loading PDF...');
+            safeLog('Loading PDF: ' + file.name);
+
+            try {
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+                pdfDocument = pdf;
+                const cleanBase = sanitizeXmlText(file.name.replace(/\.pdf$/i, '')).trim() || 'Converted_Document';
+                outputName = cleanBase + '.docx';
+                document.getElementById('dropzone').classList.add('loaded');
+                document.getElementById('dropzone-text').textContent = file.name + ' (' + pdf.numPages + ' pages)';
+                setEmptyPreview('PDF loaded (' + pdf.numPages + ' pages). Choose a mode and click Convert.');
+                safeLog('PDF loaded successfully. Total pages: ' + pdf.numPages);
+            } catch (error) {
+                currentPdfFile = null;
+                document.getElementById('dropzone-text').textContent = 'Drop a PDF here or click to upload';
+                setEmptyPreview('Could not load this PDF. It may be damaged or password-protected.');
+                safeLog('PDF load failed: ' + (error.message || 'Unknown error'));
+            } finally {
+                setBusy(false);
+                document.getElementById('file-input').value = '';
+            }
+        }
+
+        function buildRunsFromText(text, forceBold, fontSizePt, fontName = 'Calibri') {
+            const halfPt = Math.round(Math.max(18, Math.min(44, (fontSizePt || 11) * 2)));
+            const colonIdx = text.indexOf(':');
+            if (!forceBold && fontName === 'Calibri' && colonIdx > 1 && colonIdx <= 34 && !text.startsWith('http')) {
+                const label = text.slice(0, colonIdx + 1);
+                const rest = text.slice(colonIdx + 1);
+                return [
+                    new window.docx.TextRun({ text: label, bold: true, size: halfPt, font: fontName }),
+                    new window.docx.TextRun({ text: rest, bold: false, size: halfPt, font: fontName })
+                ];
+            }
+            return [
+                new window.docx.TextRun({ text, bold: !!forceBold, size: halfPt, font: fontName })
+            ];
+        }
+
+        function buildRunsFromCell(cell, forceBold, fontSizePt) {
+            const halfPt = Math.round(Math.max(18, Math.min(44, (fontSizePt || 11) * 2)));
+            if (cell.segments && cell.segments.some(s => s.script)) {
+                return cell.segments.map(seg => new window.docx.TextRun({
+                    text: sanitizeXmlText(seg.text),
+                    bold: !!(forceBold || cell.isBold),
+                    superScript: seg.script === 'sup',
+                    subScript: seg.script === 'sub',
+                    size: halfPt,
+                    font: 'Calibri'
+                }));
+            }
+            return buildRunsFromText(cell.text, forceBold || cell.isBold, fontSizePt);
+        }
+
+        function finalizeCell(c) {
+            const cleanText = sanitizeXmlText(c.text).replace(/\s+/g, ' ').trim();
+            return {
+                xStart: c.xStart,
+                xEnd: c.xEnd,
+                xCenter: (c.xStart + c.xEnd) / 2,
+                width: Math.max(10, c.xEnd - c.xStart),
+                text: cleanText,
+                segments: c.segments,
+                maxH: c.maxH,
+                isBold: c.totalChars > 0 && (c.boldChars / c.totalChars) >= 0.55,
+                isMono: c.totalChars > 0 && (c.monoChars / c.totalChars) >= 0.55
+            };
+        }
+
+        function analyzePageRows(items, styles, pageWidth, pageHeight) {
+            const raw = [];
+            const heights = [];
+
+            items.forEach(item => {
+                const str = sanitizeXmlText(item.str);
+                if (!str || !str.trim()) return;
+                const x = item.transform[4];
+                const y = item.transform[5];
+                const h = Math.abs(item.height || item.transform[3] || 11);
+                const w = Math.abs(item.width || str.length * h * 0.5);
+                const styleObj = (styles && item.fontName && styles[item.fontName]) || {};
+                const fontHint = (item.fontName || '') + ' ' + (styleObj.fontFamily || '');
+                const isBold = /bold|black|heavy|demi/i.test(fontHint);
+                const isMono = /mono|courier|consolas|code|cmtt/i.test(fontHint);
+                heights.push(h);
+                raw.push({ x, y, w, h, str, isBold, isMono, script: null });
+            });
+
+            heights.sort((a, b) => a - b);
+            const medianH = heights.length ? heights[Math.floor(heights.length / 2)] : 11;
+
+            const baseFrags = [];
+            const scriptFrags = [];
+            raw.forEach(f => {
+                if (f.h < medianH * 0.78 && f.str.trim().length <= 8 && !/^[\u2022\u25AA\u25CB\-*]$/.test(f.str.trim())) {
+                    scriptFrags.push(f);
+                } else {
+                    baseFrags.push(f);
+                }
+            });
+
+            baseFrags.sort((a, b) => b.y - a.y || a.x - b.x);
+            const rowGroups = [];
+            baseFrags.forEach(frag => {
+                const tolerance = Math.max(3.5, frag.h * 0.38);
+                let target = null;
+                for (let i = rowGroups.length - 1; i >= 0; i--) {
+                    if (Math.abs(rowGroups[i].y - frag.y) <= tolerance) {
+                        target = rowGroups[i];
+                        break;
+                    }
+                    if (rowGroups[i].y - frag.y > 24) break;
+                }
+                if (!target) {
+                    target = { y: frag.y, frags: [] };
+                    rowGroups.push(target);
+                }
+                target.frags.push(frag);
+            });
+
+            scriptFrags.forEach(sf => {
+                let bestRow = null;
+                let bestDist = Infinity;
+                for (const rg of rowGroups) {
+                    const dy = sf.y - rg.y;
+                    if (dy >= -medianH * 0.48 && dy <= medianH * 0.75) {
+                        const rowMinX = Math.min(...rg.frags.map(f => f.x)) - 12;
+                        const rowMaxX = Math.max(...rg.frags.map(f => f.x + f.w)) + 16;
+                        if (sf.x >= rowMinX && sf.x <= rowMaxX && Math.abs(dy) < bestDist) {
+                            bestDist = Math.abs(dy);
+                            bestRow = rg;
+                        }
+                    }
+                }
+                if (bestRow) {
+                    sf.script = sf.y > bestRow.y + 1.4 ? 'sup' : (sf.y < bestRow.y - 1.4 ? 'sub' : null);
+                    bestRow.frags.push(sf);
+                } else {
+                    rowGroups.push({ y: sf.y, frags: [sf] });
+                }
+            });
+
+            rowGroups.sort((a, b) => b.y - a.y);
+
+            const rows = rowGroups.map(group => {
+                group.frags.sort((a, b) => a.x - b.x);
+                const cells = [];
+                let current = null;
+
+                group.frags.forEach(f => {
+                    if (!current) {
+                        current = {
+                            xStart: f.x,
+                            xEnd: f.x + f.w,
+                            text: f.str,
+                            segments: [{ text: f.str, script: f.script }],
+                            maxH: f.h,
+                            boldChars: f.isBold ? f.str.length : 0,
+                            monoChars: f.isMono ? f.str.length : 0,
+                            totalChars: f.str.length
+                        };
+                        return;
+                    }
+                    const gap = f.x - current.xEnd;
+                    const isBulletPrefix = /^[\u2022\u25AA\u25CB\-*]$/.test(current.text.trim());
+                    const splitThreshold = isBulletPrefix ? Math.max(36, f.h * 3.0) : Math.max(18, f.h * 1.6);
+                    if (gap > splitThreshold) {
+                        cells.push(finalizeCell(current));
+                        current = {
+                            xStart: f.x,
+                            xEnd: f.x + f.w,
+                            text: f.str,
+                            segments: [{ text: f.str, script: f.script }],
+                            maxH: f.h,
+                            boldChars: f.isBold ? f.str.length : 0,
+                            monoChars: f.isMono ? f.str.length : 0,
+                            totalChars: f.str.length
+                        };
+                    } else {
+                        const needsSpace = !f.script && gap > Math.max(1.2, f.h * 0.14) && !current.text.endsWith(' ') && !f.str.startsWith(' ');
+                        const prefix = needsSpace ? ' ' : '';
+                        current.text += prefix + f.str;
+                        current.segments.push({ text: prefix + f.str, script: f.script });
+                        current.xEnd = Math.max(current.xEnd, f.x + f.w);
+                        current.maxH = Math.max(current.maxH, f.h);
+                        current.boldChars += f.isBold ? f.str.length : 0;
+                        current.monoChars += f.isMono ? f.str.length : 0;
+                        current.totalChars += f.str.length;
+                    }
+                });
+                if (current) cells.push(finalizeCell(current));
+
+                const fullText = cells.map(c => c.text).join(' ').trim();
+                return {
+                    y: group.y,
+                    cells,
+                    fullText,
+                    maxH: cells.length ? Math.max(...cells.map(c => c.maxH)) : medianH,
+                    isMono: cells.length > 0 && cells.every(c => c.isMono),
+                    consumedByFigure: false
+                };
+            }).filter(r => {
+                if (r.cells.length === 0) return false;
+                if (r.y < 58 && /^([ivxlcdm]+|\d{1,3})$/i.test(r.fullText)) return false;
+                if (r.y > pageHeight - 52 && r.fullText.length < 70 && r.maxH <= medianH * 1.05) return false;
+                return true;
+            });
+
+            // Re-attach standalone bullet symbol rows onto the immediately following list row
+            const mergedRows = [];
+            for (let i = 0; i < rows.length; i++) {
+                const cur = rows[i];
+                if (
+                    /^[\u2022\u25AA\u25CB\-*]$/.test(cur.fullText) &&
+                    i + 1 < rows.length &&
+                    (cur.y - rows[i + 1].y) < medianH * 1.6 &&
+                    rows[i + 1].cells[0].xStart >= cur.cells[0].xStart - 4
+                ) {
+                    const nxt = rows[i + 1];
+                    nxt.cells[0].text = '\u2022 ' + nxt.cells[0].text;
+                    nxt.cells[0].xStart = cur.cells[0].xStart;
+                    if (nxt.cells[0].segments && nxt.cells[0].segments.length > 0) {
+                        nxt.cells[0].segments.unshift({ text: '\u2022 ', script: null });
+                    }
+                    nxt.fullText = '\u2022 ' + nxt.fullText;
+                    continue;
+                }
+                mergedRows.push(cur);
+            }
+
+            return { rows: mergedRows, medianH, pageWidth, pageHeight };
+        }
+
+        function isTocRow(row, pageWidth = 612) {
+            if (/(?:\.\s*){3,}/.test(row.fullText) && /\s+([ivxlcdm]+|\d{1,4})\s*$/i.test(row.fullText)) {
+                return true;
+            }
+            if (row.cells.length >= 2) {
+                const first = row.cells[0];
+                const last = row.cells[row.cells.length - 1];
+                if (
+                    first.xStart < pageWidth * 0.35 &&
+                    last.xEnd > pageWidth * 0.78 &&
+                    (last.xStart - row.cells[row.cells.length - 2].xEnd) > 28 &&
+                    /^([ivxlcdm]+|\d{1,4})$/i.test(last.text.trim())
+                ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function parseTocRow(row) {
+            const cleaned = row.fullText.replace(/\s+/g, ' ').trim();
+            const match = cleaned.match(/^(.*?)\s*(?:\.\s*){3,}\s*([ivxlcdm]+|\d{1,4})$/i);
+            if (match) {
+                return { label: match[1].trim(), page: match[2].trim() };
+            }
+            if (row.cells.length >= 2) {
+                const page = row.cells[row.cells.length - 1].text.trim();
+                const label = row.cells.slice(0, -1).map(c => c.text).join(' ').replace(/[\s.·…]+$/, '').trim();
+                return { label, page };
+            }
+            return { label: cleaned, page: '' };
+        }
+
+        function makeTocTabParagraph(docx, label, pageNum, isBold, leftIndentDxa, contentWidthDxa) {
+            return new docx.Paragraph({
+                alignment: docx.AlignmentType.LEFT,
+                indent: leftIndentDxa > 0 ? { left: leftIndentDxa } : undefined,
+                tabStops: [
+                    {
+                        type: docx.TabStopType.RIGHT,
+                        position: contentWidthDxa,
+                        leader: docx.LeaderType.DOT
+                    }
+                ],
+                spacing: { before: 20, after: 20, line: 240 },
+                children: [
+                    new docx.TextRun({ text: label, bold: isBold, size: 21, font: 'Calibri' }),
+                    new docx.TextRun({ text: '\t' + pageNum, bold: isBold, size: 21, font: 'Calibri' })
+                ]
+            });
+        }
+
+        function isCodeRow(row) {
+            return row.isMono || /^\d{1,3}\s+(?:def|class|if|elif|else|for|while|return|import|from|try|except|function|const|let|var|#|\/\/|"""|[a-zA-Z_][a-zA-Z0-9_]*\s*[=(])/.test(row.fullText);
+        }
+
+        function makeCodeBlockTable(docx, codeRows, minLeft, contentWidthDxa) {
+            const borderSpec = { style: docx.BorderStyle.SINGLE, size: 4, color: 'CBD5E1' };
+            const borders = { top: borderSpec, bottom: borderSpec, left: borderSpec, right: borderSpec };
+            const baseLeft = Math.min(...codeRows.map(r => r.cells[0].xStart), minLeft + 12);
+
+            const paragraphs = codeRows.map(r => {
+                const indentSpaces = Math.max(0, Math.min(32, Math.round((r.cells[0].xStart - baseLeft) / 4.8)));
+                const lineText = ' '.repeat(indentSpaces) + r.cells.map(c => c.text).join('  ');
+                return new docx.Paragraph({
+                    alignment: docx.AlignmentType.LEFT,
+                    spacing: { before: 0, after: 0, line: 228 },
+                    children: [
+                        new docx.TextRun({
+                            text: lineText,
+                            size: 18,
+                            font: 'Consolas'
+                        })
+                    ]
+                });
+            });
+
+            return new docx.Table({
+                width: { size: contentWidthDxa, type: docx.WidthType.DXA },
+                rows: [
+                    new docx.TableRow({
+                        children: [
+                            new docx.TableCell({
+                                width: { size: contentWidthDxa, type: docx.WidthType.DXA },
+                                borders,
+                                shading: { fill: 'F8FAFC' },
+                                margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                                children: paragraphs
+                            })
+                        ]
+                    })
+                ]
+            });
+        }
+
+        function columnsAlign(rowA, rowB) {
+            if (rowA.cells.length !== rowB.cells.length || rowA.cells.length < 2) return false;
+            if (isTocRow(rowA) || isTocRow(rowB) || isCodeRow(rowA) || isCodeRow(rowB)) return false;
+            for (let i = 0; i < rowA.cells.length; i++) {
+                const a = rowA.cells[i];
+                const b = rowB.cells[i];
+                const startDiff = Math.abs(a.xStart - b.xStart);
+                const centerDiff = Math.abs(a.xCenter - b.xCenter);
+                if (startDiff > 44 && centerDiff > 44) return false;
+            }
+            return true;
+        }
+
+        function mapRowToGrid(colRanges, candidateRow) {
+            if (isTocRow(candidateRow) || isCodeRow(candidateRow)) return null;
+            const mapped = Array(colRanges.length).fill('');
+            for (const cell of candidateRow.cells) {
+                let colIdx = colRanges.findIndex(r => cell.xCenter >= r.left && cell.xCenter <= r.right);
+                if (colIdx === -1) {
+                    colIdx = colRanges.reduce((best, r, idx) => {
+                        const dist = Math.abs(cell.xCenter - (r.left + r.right) / 2);
+                        return dist < best.dist ? { idx, dist } : best;
+                    }, { idx: 0, dist: Infinity }).idx;
+                }
+                mapped[colIdx] = mapped[colIdx] ? (mapped[colIdx] + ' ' + cell.text) : cell.text;
+            }
+            return mapped;
+        }
+
+        function detectTableBlock(rows, startIndex, pageWidth) {
+            const first = rows[startIndex];
+            if (isTocRow(first, pageWidth) || isCodeRow(first)) return null;
+
+            // Case A: Standard aligned rows starting directly at startIndex
+            // Case B: Spanning group header at startIndex followed by aligned multi-column rows at startIndex + 1..2
+            let anchorIdx = -1;
+            if (first.cells.length >= 2 && startIndex + 1 < rows.length && columnsAlign(first, rows[startIndex + 1])) {
+                anchorIdx = startIndex;
+            } else if (
+                first.cells.length >= 2 &&
+                startIndex + 2 < rows.length &&
+                rows[startIndex + 1].cells.length > first.cells.length &&
+                columnsAlign(rows[startIndex + 1], rows[startIndex + 2]) &&
+                (first.y - rows[startIndex + 1].y) < 48
+            ) {
+                anchorIdx = startIndex + 1;
+            }
+
+            if (anchorIdx === -1) return null;
+
+            const anchorRow = rows[anchorIdx];
+            const colCount = anchorRow.cells.length;
+            const colRanges = anchorRow.cells.map((c, idx) => {
+                const left = idx === 0 ? 0 : (anchorRow.cells[idx - 1].xEnd + c.xStart) / 2 - 14;
+                const right = idx === colCount - 1 ? 9999 : (c.xEnd + anchorRow.cells[idx + 1].xStart) / 2 + 14;
+                return { left, right, xStart: c.xStart, xEnd: c.xEnd };
+            });
+
+            const tableRows = [];
+            if (anchorIdx > startIndex) {
+                const groupMapped = mapRowToGrid(colRanges, first);
+                if (groupMapped) {
+                    tableRows.push({
+                        y: first.y,
+                        isGroupHeader: true,
+                        cells: groupMapped.map((txt, cIdx) => ({
+                            xStart: colRanges[cIdx].xStart,
+                            xEnd: colRanges[cIdx].xEnd,
+                            text: txt,
+                            isBold: true
+                        }))
+                    });
+                }
+            }
+
+            tableRows.push({
+                y: anchorRow.y,
+                cells: anchorRow.cells.map(c => ({ ...c }))
+            });
+
+            let j = anchorIdx + 1;
+            while (j < rows.length && !rows[j].consumedByFigure && (rows[j - 1].y - rows[j].y) < 58) {
+                if (columnsAlign(anchorRow, rows[j])) {
+                    tableRows.push({
+                        y: rows[j].y,
+                        cells: rows[j].cells.map(c => ({ ...c }))
+                    });
+                    j++;
+                } else if (rows[j].cells.length < colCount) {
+                    const cont = mapRowToGrid(colRanges, rows[j]);
+                    if (cont && tableRows.length > 1) {
+                        const lastTr = tableRows[tableRows.length - 1];
+                        cont.forEach((txt, cIdx) => {
+                            if (txt) {
+                                lastTr.cells[cIdx].text = lastTr.cells[cIdx].text
+                                    ? (lastTr.cells[cIdx].text + '\n' + txt)
+                                    : txt;
+                            }
+                        });
+                        j++;
+                    } else {
+                        break;
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            return { tableRows, nextIndex: j };
+        }
+
+        function makeBorderedTable(docx, tableRows, contentWidthDxa) {
+            const colCount = tableRows[0].cells.length;
+            const colWidths = [];
+            for (let c = 0; c < colCount; c++) {
+                const left = Math.min(...tableRows.map(r => r.cells[c].xStart));
+                const right = c < colCount - 1
+                    ? Math.min(...tableRows.map(r => r.cells[c + 1].xStart))
+                    : Math.max(...tableRows.map(r => r.cells[c].xEnd)) + 24;
+                colWidths.push(Math.max(46, right - left));
+            }
+            const sumW = colWidths.reduce((a, b) => a + b, 0);
+            const dxaWidths = colWidths.map(w => Math.round((w / sumW) * contentWidthDxa));
+
+            const borderSpec = { style: docx.BorderStyle.SINGLE, size: 6, color: '94A3B8' };
+            const borders = { top: borderSpec, bottom: borderSpec, left: borderSpec, right: borderSpec };
+            const hasGroupHeader = !!tableRows[0].isGroupHeader;
+
+            const docxRows = tableRows.map((r, rIdx) => {
+                const isHeader = rIdx === 0 || (hasGroupHeader && rIdx === 1);
+                return new docx.TableRow({
+                    tableHeader: isHeader,
+                    children: r.cells.map((cell, cIdx) => {
+                        const lines = (cell.text || '').split('\n');
+                        return new docx.TableCell({
+                            width: { size: dxaWidths[cIdx], type: docx.WidthType.DXA },
+                            borders,
+                            shading: isHeader ? { fill: 'F1F5F9' } : undefined,
+                            margins: { top: 70, bottom: 70, left: 100, right: 100 },
+                            children: lines.map(line => new docx.Paragraph({
+                                alignment: cIdx === 0 && line.length <= 6 ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT,
+                                spacing: { before: 0, after: 20 },
+                                children: [
+                                    new docx.TextRun({
+                                        text: line,
+                                        bold: isHeader || !!cell.isBold,
+                                        size: 20,
+                                        font: 'Calibri'
+                                    })
+                                ]
+                            }))
+                        });
+                    })
+                });
+            });
+
+            return new docx.Table({
+                width: { size: contentWidthDxa, type: docx.WidthType.DXA },
+                rows: docxRows
+            });
+        }
+
+        function makeSplitTwoColRow(docx, leftText, rightText, boldLeft = false, boldRight = false, contentWidthDxa = 9360) {
+            const noBorder = { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+            const borders = { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder };
+            const leftW = Math.round(contentWidthDxa * 0.72);
+            const rightW = contentWidthDxa - leftW;
+            return new docx.Table({
+                width: { size: contentWidthDxa, type: docx.WidthType.DXA },
+                rows: [
+                    new docx.TableRow({
+                        children: [
+                            new docx.TableCell({
+                                width: { size: leftW, type: docx.WidthType.DXA },
+                                borders,
+                                margins: { top: 35, bottom: 35, left: 0, right: 80 },
+                                children: [
+                                    new docx.Paragraph({
+                                        spacing: { before: 0, after: 0 },
+                                        children: buildRunsFromText(leftText, boldLeft, 11)
+                                    })
+                                ]
+                            }),
+                            new docx.TableCell({
+                                width: { size: rightW, type: docx.WidthType.DXA },
+                                borders,
+                                margins: { top: 35, bottom: 35, left: 80, right: 0 },
+                                children: [
+                                    new docx.Paragraph({
+                                        alignment: docx.AlignmentType.RIGHT,
+                                        spacing: { before: 0, after: 0 },
+                                        children: buildRunsFromText(rightText, boldRight, 11)
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                ]
+            });
+        }
+
+        function trimCanvasRegion(sourceCanvas, sy, sh) {
+            const top = Math.max(0, Math.floor(sy));
+            const height = Math.min(sourceCanvas.height - top, Math.ceil(sh));
+            if (height < 20) return null;
+
+            const temp = document.createElement('canvas');
+            temp.width = sourceCanvas.width;
+            temp.height = height;
+            const tctx = temp.getContext('2d');
+            tctx.drawImage(sourceCanvas, 0, top, sourceCanvas.width, height, 0, 0, sourceCanvas.width, height);
+
+            const imgData = tctx.getImageData(0, 0, temp.width, temp.height).data;
+            let minX = temp.width, minY = temp.height, maxX = 0, maxY = 0;
+            let foundInk = false;
+
+            for (let y = 0; y < temp.height; y += 2) {
+                for (let x = 0; x < temp.width; x += 2) {
+                    const idx = (y * temp.width + x) * 4;
+                    if (imgData[idx] < 244 || imgData[idx + 1] < 244 || imgData[idx + 2] < 244) {
+                        foundInk = true;
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+
+            if (!foundInk || (maxX - minX) < 30 || (maxY - minY) < 25) return null;
+
+            const pad = 12;
+            const cx = Math.max(0, minX - pad);
+            const cy = Math.max(0, minY - pad);
+            const cw = Math.min(temp.width - cx, (maxX - minX) + pad * 2);
+            const ch = Math.min(temp.height - cy, (maxY - minY) + pad * 2);
+
+            const out = document.createElement('canvas');
+            out.width = cw;
+            out.height = ch;
+            out.getContext('2d').drawImage(temp, cx, cy, cw, ch, 0, 0, cw, ch);
+
+            return {
+                dataUrl: out.toDataURL('image/png'),
+                width: cw,
+                height: ch
+            };
+        }
+
+        async function extractPageFigures(page, pageNum, rows, pageWidth, pageHeight) {
+            const figureSpecs = [];
+
+            // 1. Captioned figures (Fig. 1.1, Figure 2.1, Fig. A.1, etc.)
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                if (!/^(?:Fig\.|Figure)\s+[A-Z0-9]+\.\d+/i.test(row.fullText)) continue;
+
+                let upperBoundY = pageHeight - 54;
+                for (let k = i - 1; k >= 0; k--) {
+                    const prev = rows[k];
+                    const isLikelyProseOrHeader = prev.fullText.length > 42 && (prev.cells[0].xStart < pageWidth * 0.25);
+                    if (isLikelyProseOrHeader) {
+                        upperBoundY = prev.y - 6;
+                        break;
+                    }
+                }
+
+                const bandHeight = upperBoundY - (row.y + row.maxH + 4);
+                if (bandHeight > 55) {
+                    for (let k = 0; k < i; k++) {
+                        if (rows[k].y < upperBoundY && rows[k].y > row.y + 2) {
+                            rows[k].consumedByFigure = true;
+                        }
+                    }
+                    figureSpecs.push({
+                        insertBeforeRowIndex: i,
+                        yTopPdf: upperBoundY,
+                        yBottomPdf: row.y + row.maxH + 4
+                    });
+                }
+            }
+
+            // 2. Stacked piecewise display equations (e.g., curly-brace equation glyphs)
+            for (let i = 0; i < rows.length; i++) {
+                if (rows[i].consumedByFigure) continue;
+                if (/[\u23A7\u23A8\u23A9\u23AA]/.test(rows[i].fullText)) {
+                    let start = i;
+                    let end = i;
+                    while (start > 0 && (rows[start - 1].y - rows[start].y) < 26 && rows[start - 1].fullText.length < 75) start--;
+                    while (end + 1 < rows.length && (rows[end].y - rows[end + 1].y) < 26 && rows[end + 1].fullText.length < 75) end++;
+                    const topY = rows[start].y + rows[start].maxH + 8;
+                    const botY = rows[end].y - 6;
+                    if (topY - botY > 24) {
+                        for (let k = start; k <= end; k++) rows[k].consumedByFigure = true;
+                        figureSpecs.push({
+                            insertBeforeRowIndex: start,
+                            yTopPdf: topY,
+                            yBottomPdf: botY
+                        });
+                    }
+                    i = end;
+                }
+            }
+
+            // 3. Uncaptioned raster images / logos via PDF operator list
+            const opList = await page.getOperatorList();
+            const hasEmbeddedImage = opList.fnArray.some(fn =>
+                fn === pdfjsLib.OPS.paintImageXObject ||
+                fn === pdfjsLib.OPS.paintInlineImageXObject ||
+                fn === pdfjsLib.OPS.paintImageXObjectRepeat
+            );
+
+            if (hasEmbeddedImage && figureSpecs.length === 0) {
+                for (let i = 0; i < rows.length; i++) {
+                    const topY = i === 0 ? (pageHeight - 40) : (rows[i - 1].y - 6);
+                    const botY = rows[i].y + rows[i].maxH + 6;
+                    if (topY - botY > 85) {
+                        figureSpecs.push({
+                            insertBeforeRowIndex: i,
+                            yTopPdf: topY,
+                            yBottomPdf: botY
+                        });
+                    }
+                }
+            }
+
+            if (figureSpecs.length === 0) return new Map();
+
+            const renderScale = 2.0;
+            const viewport = page.getViewport({ scale: renderScale });
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.ceil(viewport.width);
+            canvas.height = Math.ceil(viewport.height);
+            const ctx = canvas.getContext('2d', { alpha: false });
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            await page.render({ canvasContext: ctx, viewport }).promise;
+
+            const croppedMap = new Map();
+            for (const spec of figureSpecs) {
+                const sy = (pageHeight - spec.yTopPdf) * renderScale;
+                const sh = (spec.yTopPdf - spec.yBottomPdf) * renderScale;
+                const cropped = trimCanvasRegion(canvas, sy, sh);
+                if (cropped) {
+                    const maxDocW = 460;
+                    const maxDocH = 380;
+                    const fit = Math.min(1, maxDocW / (cropped.width / renderScale), maxDocH / (cropped.height / renderScale));
+                    cropped.docW = Math.round((cropped.width / renderScale) * fit);
+                    cropped.docH = Math.round((cropped.height / renderScale) * fit);
+                    croppedMap.set(spec.insertBeforeRowIndex, cropped);
+                }
+            }
+
+            canvas.width = 1;
+            canvas.height = 1;
+            return croppedMap;
+        }
+
+        async function buildStructuredWordChildren(docx, total, button, previewBox, contentWidthDxa) {
+            const children = [];
+            const docPreview = document.createElement('div');
+            docPreview.id = 'document-preview-render';
+            previewBox.appendChild(docPreview);
+
+            for (let number = 1; number <= total; number++) {
+                button.textContent = 'Analyzing layout page ' + number + ' of ' + total + '...';
+                safeLog('Reconstructing layout & figures on page ' + number + ' of ' + total + '...');
+
+                const page = await pdfDocument.getPage(number);
+                const viewport = page.getViewport({ scale: 1 });
+                const pageWidth = viewport.width;
+                const pageHeight = viewport.height;
+                const content = await page.getTextContent();
+                const { rows, medianH } = analyzePageRows(content.items, content.styles, pageWidth, pageHeight);
+                const figureMap = await extractPageFigures(page, number, rows, pageWidth, pageHeight);
+
+                if (rows.length === 0 && figureMap.size === 0) {
+                    children.push(new docx.Paragraph({
+                        children: [new docx.TextRun({ text: '[Page ' + number + ': No selectable text found]', italics: true, color: '64748B' })],
+                        spacing: { after: 160 }
+                    }));
+                } else {
+                    const activeRows = rows.filter(r => !r.consumedByFigure);
+                    const leftMargins = activeRows.map(r => r.cells[0].xStart).sort((a, b) => a - b);
+                    const minLeft = leftMargins.length ? leftMargins[Math.floor(leftMargins.length * 0.15)] : 54;
+                    const maxRight = activeRows.length
+                        ? Math.max(...activeRows.map(r => r.cells[r.cells.length - 1].xEnd), pageWidth - minLeft)
+                        : pageWidth - 54;
+                    const contentWidth = Math.max(250, maxRight - minLeft);
+                    const pageMid = pageWidth / 2;
+
+                    let i = 0;
+                    let pendingBodyLines = [];
+                    let pendingFontSize = medianH;
+
+                    const flushBodyParagraph = () => {
+                        if (pendingBodyLines.length === 0) return;
+                        const merged = joinWrappedLines(pendingBodyLines);
+                        const isMultiLine = pendingBodyLines.length >= 2;
+                        children.push(new docx.Paragraph({
+                            alignment: isMultiLine ? docx.AlignmentType.JUSTIFIED : docx.AlignmentType.LEFT,
+                            spacing: { before: 40, after: 130, line: 276 },
+                            children: buildRunsFromText(merged, false, pendingFontSize)
+                        }));
+                        if (number <= 5) {
+                            const p = document.createElement('p');
+                            p.style.textAlign = isMultiLine ? 'justify' : 'left';
+                            p.textContent = merged;
+                            docPreview.appendChild(p);
+                        }
+                        pendingBodyLines = [];
+                    };
+
+                    while (i < rows.length) {
+                        if (figureMap.has(i)) {
+                            flushBodyParagraph();
+                            const fig = figureMap.get(i);
+                            children.push(new docx.Paragraph({
+                                alignment: docx.AlignmentType.CENTER,
+                                spacing: { before: 120, after: 80 },
+                                children: [
+                                    new docx.ImageRun({
+                                        type: 'png',
+                                        data: dataUrlToBytes(fig.dataUrl),
+                                        transformation: { width: fig.docW, height: fig.docH }
+                                    })
+                                ]
+                            }));
+                            if (number <= 5) {
+                                const img = document.createElement('img');
+                                img.src = fig.dataUrl;
+                                img.className = 'preview-thumb';
+                                img.style.maxWidth = fig.docW + 'px';
+                                docPreview.appendChild(img);
+                            }
+                        }
+
+                        const row = rows[i];
+                        if (row.consumedByFigure) {
+                            i++;
+                            continue;
+                        }
+
+                        // 1. Table of Contents / List of Figures / List of Tables dot-leader lines
+                        if (isTocRow(row, pageWidth)) {
+                            flushBodyParagraph();
+                            const toc = parseTocRow(row);
+                            const isChapter = /^\d+\s+[A-Z]/.test(toc.label) || /^(?:Supervisor|Letter|Acknowledgement|Abstract|List of|References|Appendix)/i.test(toc.label);
+                            const indentDxa = Math.max(0, Math.min(720, Math.round((row.cells[0].xStart - minLeft) * 20)));
+                            children.push(makeTocTabParagraph(docx, toc.label, toc.page, isChapter, indentDxa, contentWidthDxa));
+                            if (number <= 6) {
+                                const div = document.createElement('div');
+                                div.style.cssText = 'display:flex;justify-content:space-between;margin:3px 0;font-weight:' + (isChapter ? '600' : '400') + ';';
+                                const s1 = document.createElement('span');
+                                s1.textContent = toc.label;
+                                const s2 = document.createElement('span');
+                                s2.textContent = toc.page;
+                                div.append(s1, s2);
+                                docPreview.appendChild(div);
+                            }
+                            i++;
+                            continue;
+                        }
+
+                        // 2. Grouped Source Code / Numbered Algorithm Block
+                        if (isCodeRow(row)) {
+                            flushBodyParagraph();
+                            const codeRows = [row];
+                            let j = i + 1;
+                            while (
+                                j < rows.length &&
+                                !rows[j].consumedByFigure &&
+                                (rows[j - 1].y - rows[j].y) < medianH * 1.9 &&
+                                (isCodeRow(rows[j]) || rows[j].cells[0].xStart > minLeft + 10)
+                            ) {
+                                codeRows.push(rows[j]);
+                                j++;
+                            }
+                            children.push(makeCodeBlockTable(docx, codeRows, minLeft, contentWidthDxa));
+                            children.push(new docx.Paragraph({ text: '', spacing: { before: 0, after: 80 } }));
+                            if (number <= 5) {
+                                const pre = document.createElement('pre');
+                                pre.style.cssText = 'background:#f8fafc;border:1px solid #cbd5e1;padding:8px;font-size:12px;overflow-x:auto;';
+                                pre.textContent = codeRows.map(r => r.fullText).join('\n');
+                                docPreview.appendChild(pre);
+                            }
+                            i = j;
+                            continue;
+                        }
+
+                        // 3. Multi-row Aligned & Spanning-Header Grid Table
+                        const detectedTable = detectTableBlock(rows, i, pageWidth);
+                        if (detectedTable) {
+                            flushBodyParagraph();
+                            const { tableRows, nextIndex } = detectedTable;
+                            children.push(makeBorderedTable(docx, tableRows, contentWidthDxa));
+                            children.push(new docx.Paragraph({ text: '', spacing: { before: 0, after: 80 } }));
+
+                            if (number <= 5) {
+                                const tbl = document.createElement('table');
+                                tbl.style.margin = '10px 0';
+                                tableRows.forEach((tr, rIdx) => {
+                                    const rowEl = document.createElement('tr');
+                                    tr.cells.forEach(cell => {
+                                        const cellEl = document.createElement(rIdx === 0 ? 'th' : 'td');
+                                        if (rIdx === 0) cellEl.style.background = '#f1f5f9';
+                                        cellEl.textContent = cell.text;
+                                        rowEl.appendChild(cellEl);
+                                    });
+                                    tbl.appendChild(rowEl);
+                                });
+                                docPreview.appendChild(tbl);
+                            }
+                            i = nextIndex;
+                            continue;
+                        }
+
+                        // 4. Split 2-column line (e.g., Author | Roll No., Supervisor | Coordinator)
+                        if (row.cells.length === 2 && (row.cells[1].xStart - row.cells[0].xEnd) > 35) {
+                            flushBodyParagraph();
+                            children.push(makeSplitTwoColRow(
+                                docx,
+                                row.cells[0].text,
+                                row.cells[1].text,
+                                row.cells[0].isBold,
+                                row.cells[1].isBold,
+                                contentWidthDxa
+                            ));
+                            if (number <= 5) {
+                                const flex = document.createElement('div');
+                                flex.style.cssText = 'display:flex;justify-content:space-between;margin:6px 0;font-weight:600;';
+                                const s1 = document.createElement('span');
+                                s1.textContent = row.cells[0].text;
+                                const s2 = document.createElement('span');
+                                s2.textContent = row.cells[1].text;
+                                flex.append(s1, s2);
+                                docPreview.appendChild(flex);
+                            }
+                            i++;
+                            continue;
+                        }
+
+                        // 5. Single-column line classification
+                        const lineText = row.cells.map(c => c.text).join('  ').trim();
+                        const first = row.cells[0];
+                        const last = row.cells[row.cells.length - 1];
+                        const lineCenter = (first.xStart + last.xEnd) / 2;
+                        const lineWidth = last.xEnd - first.xStart;
+                        const isBoldLine = row.cells.every(c => c.isBold);
+                        const isLarge = row.maxH >= medianH * 1.16;
+                        const isCentered = Math.abs(lineCenter - pageMid) <= 32 && lineWidth < pageWidth * 0.78;
+                        const isRightAligned = first.xStart > pageMid - 15 && last.xEnd > pageWidth * 0.72 && lineWidth < contentWidth * 0.55;
+                        const isBulletOrNumbered = /^(?:[\u2022\u25AA\u25CB\-*]|\d{1,2}\.)\s+/.test(lineText);
+                        const isKeyValue = /^[A-Za-z][A-Za-z0-9 .'/()-]{1,30}:/.test(lineText) && lineWidth < contentWidth * 0.88;
+                        const isSectionHeading = (isLarge || isBoldLine) && lineText.length <= 95 && !lineText.endsWith('.');
+                        const isDividerOrBlank = /^[_.\-=]{5,}$/.test(lineText) || /_{5,}/.test(lineText);
+
+                        if (isCentered || isRightAligned || isSectionHeading || isKeyValue || isDividerOrBlank) {
+                            flushBodyParagraph();
+                            const align = isCentered
+                                ? docx.AlignmentType.CENTER
+                                : (isRightAligned ? docx.AlignmentType.RIGHT : docx.AlignmentType.LEFT);
+                            const prevGap = i > 0 ? (rows[i - 1].y - row.y) : 14;
+                            const spaceBefore = prevGap > medianH * 1.8 ? 150 : 40;
+                            const singleCell = row.cells.length === 1 ? row.cells[0] : { text: lineText, isBold: isBoldLine || isSectionHeading, segments: null };
+
+                            children.push(new docx.Paragraph({
+                                alignment: align,
+                                heading: isLarge && isCentered ? docx.HeadingLevel.HEADING_2 : undefined,
+                                spacing: { before: spaceBefore, after: 80 },
+                                children: buildRunsFromCell(singleCell, isBoldLine || isSectionHeading, row.maxH)
+                            }));
+
+                            if (number <= 5) {
+                                const div = document.createElement('div');
+                                div.style.textAlign = isCentered ? 'center' : (isRightAligned ? 'right' : 'left');
+                                div.style.fontWeight = (isBoldLine || isSectionHeading) ? 'bold' : 'normal';
+                                div.style.margin = (spaceBefore > 100 ? '12px' : '4px') + ' 0';
+                                div.textContent = lineText;
+                                docPreview.appendChild(div);
+                            }
+                            i++;
+                            continue;
+                        }
+
+                        if (isBulletOrNumbered) {
+                            flushBodyParagraph();
+                            const listLines = [lineText];
+                            let j = i + 1;
+                            while (
+                                j < rows.length &&
+                                !rows[j].consumedByFigure &&
+                                !isTocRow(rows[j], pageWidth) &&
+                                !isCodeRow(rows[j]) &&
+                                rows[j].cells.length === 1 &&
+                                rows[j].cells[0].xStart > minLeft + 8 &&
+                                !/^(?:[\u2022\u25AA\u25CB\-*]|\d{1,2}\.)\s+/.test(rows[j].fullText) &&
+                                (rows[j - 1].y - rows[j].y) < medianH * 1.55
+                            ) {
+                                listLines.push(rows[j].fullText);
+                                j++;
+                            }
+                            const itemText = joinWrappedLines(listLines);
+                            children.push(new docx.Paragraph({
+                                alignment: docx.AlignmentType.JUSTIFIED,
+                                indent: { left: 360, hanging: 180 },
+                                spacing: { before: 30, after: 70, line: 264 },
+                                children: buildRunsFromText(itemText, false, row.maxH)
+                            }));
+                            if (number <= 5) {
+                                const p = document.createElement('p');
+                                p.style.marginLeft = '20px';
+                                p.textContent = itemText;
+                                docPreview.appendChild(p);
+                            }
+                            i = j;
+                            continue;
+                        }
+
+                        // 6. Flowing body text line (merge soft wraps & de-hyphenate)
+                        const verticalGap = i > 0 ? (rows[i - 1].y - row.y) : 0;
+                        const startsNewPara = pendingBodyLines.length > 0 && verticalGap > medianH * 1.55;
+                        if (startsNewPara) flushBodyParagraph();
+
+                        pendingBodyLines.push(lineText);
+                        pendingFontSize = row.maxH;
+
+                        const endsWithTerminal = /[.!?:]$/.test(lineText) && lineWidth < contentWidth * 0.78;
+                        if (endsWithTerminal) flushBodyParagraph();
+                        i++;
+                    }
+                    flushBodyParagraph();
+                }
+
+                if (number < total) {
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+            }
+
+            if (total > 5) {
+                const note = document.createElement('p');
+                note.style.cssText = 'color:#64748b;font-style:italic;margin-top:16px;';
+                note.textContent = 'Preview shows first 5 pages. All ' + total + ' pages are included in the downloaded .docx file.';
+                docPreview.appendChild(note);
+            }
+
+            return children;
+        }
+
+        async function buildSnapshotChildren(docx, total, button, previewBox) {
+            const children = [];
+            const maxW = 580;
+            const maxH = 800;
+
+            for (let number = 1; number <= total; number++) {
+                button.textContent = 'Rendering page ' + number + ' of ' + total + '...';
+                safeLog('Rendering snapshot ' + number + ' of ' + total + '...');
+
+                const page = await pdfDocument.getPage(number);
+                const base = page.getViewport({ scale: 1 });
+                const scale = Math.min(2.0, 2200 / Math.max(base.width, base.height));
+                const viewport = page.getViewport({ scale });
+
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const ctx = canvas.getContext('2d', { alpha: false });
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                await page.render({ canvasContext: ctx, viewport }).promise;
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.90);
+                const bytes = dataUrlToBytes(dataUrl);
+
+                const fit = Math.min(maxW / base.width, maxH / base.height);
+                const targetW = Math.round(base.width * fit);
+                const targetH = Math.round(base.height * fit);
+
+                children.push(new docx.Paragraph({
+                    alignment: docx.AlignmentType.CENTER,
+                    children: [
+                        new docx.ImageRun({
+                            type: 'jpg',
+                            data: bytes,
+                            transformation: { width: targetW, height: targetH }
+                        })
+                    ]
+                }));
+
+                if (number < total) {
+                    children.push(new docx.Paragraph({ children: [new docx.PageBreak()] }));
+                }
+
+                if (number <= 8) {
+                    const img = document.createElement('img');
+                    img.src = dataUrl;
+                    img.className = 'preview-thumb';
+                    previewBox.appendChild(img);
+                }
+
+                canvas.width = 1;
+                canvas.height = 1;
+                if (number % 2 === 0) await new Promise(r => setTimeout(r, 0));
+            }
+
+            return children;
+        }
+
+        function triggerDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+        }
+
+        async function tryBackendConversion(file, button) {
+            button.textContent = 'Converting via High-Fidelity Backend...';
+            safeLog('Sending PDF to /api/convert/pdf-to-word...');
+            const formData = new FormData();
+            formData.append('file', file, file.name);
+            const res = await fetch('/api/convert/pdf-to-word', { method: 'POST', body: formData });
+            if (!res.ok) throw new Error('Backend returned HTTP ' + res.status);
+            return await res.blob();
+        }
+
+        async function convert() {
+            if (!pdfDocument || busy) return;
+            const docx = window.docx;
+            if (!docx?.Document || !docx?.Packer) {
+                alert('The DOCX library did not load. Refresh and check your internet connection.');
+                return;
+            }
+
+            setBusy(true);
+            const button = document.getElementById('convert-btn');
+            const previewBox = document.getElementById('preview-display');
+            const mode = document.getElementById('conversion-mode').value;
+            previewBox.replaceChildren();
+            document.getElementById('preview-title').textContent = 'Word Output Preview - building';
+
+            try {
+                const total = pdfDocument.numPages;
+
+                if (mode === 'backend' && currentPdfFile) {
+                    try {
+                        const backendBlob = await tryBackendConversion(currentPdfFile, button);
+                        triggerDownload(backendBlob, outputName);
+                        document.getElementById('preview-title').textContent = 'Word Output Preview - ' + total + ' pages (Backend)';
+                        setEmptyPreview('Downloaded ' + outputName + ' (' + Math.max(1, Math.round(backendBlob.size / 1024)) + ' KB) via High-Fidelity Backend.');
+                        safeLog('Success: Backend DOCX generated (' + Math.max(1, Math.round(backendBlob.size / 1024)) + ' KB).');
+                        return;
+                    } catch (backendErr) {
+                        safeLog('Backend unavailable (' + backendErr.message + '). Falling back to browser engine...');
+                    }
+                }
+
+                const firstPage = await pdfDocument.getPage(1);
+                const firstVp = firstPage.getViewport({ scale: 1 });
+                const pageWidthDxa = Math.round(firstVp.width * 20);
+                const pageHeightDxa = Math.round(firstVp.height * 20);
+                const marginDxa = 720;
+                const contentWidthDxa = Math.max(4000, pageWidthDxa - marginDxa * 2);
+
+                const children = mode === 'image'
+                    ? await buildSnapshotChildren(docx, total, button, previewBox)
+                    : await buildStructuredWordChildren(docx, total, button, previewBox, contentWidthDxa);
+
+                button.textContent = 'Packaging .docx...';
+                const documentObject = new docx.Document({
+                    creator: 'Sanjay Subedi PDF to Word Converter',
+                    title: sanitizeXmlText(outputName.replace(/\.docx$/i, '')),
+                    sections: [{
+                        properties: {
+                            page: {
+                                size: { width: pageWidthDxa, height: pageHeightDxa },
+                                margin: { top: marginDxa, right: marginDxa, bottom: marginDxa, left: marginDxa }
+                            }
+                        },
+                        children
+                    }]
+                });
+
+                const blob = await docx.Packer.toBlob(documentObject);
+                if (!blob || blob.size < 100) {
+                    throw new Error('Generated DOCX archive was empty.');
+                }
+
+                triggerDownload(blob, outputName);
+                document.getElementById('preview-title').textContent = 'Word Output Preview - ' + total + ' pages';
+                safeLog('Success: Structured DOCX generated (' + Math.max(1, Math.round(blob.size / 1024)) + ' KB).');
+            } catch (error) {
+                safeLog('Conversion failed: ' + (error.message || 'Unknown error'));
+                setEmptyPreview('Word document generation failed: ' + (error.message || 'Unknown error'));
+            } finally {
+                button.textContent = 'Convert to Word (.docx)';
+                setBusy(false);
+            }
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('file-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => loadPdf(e.target.files[0]));
+        dropzone.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
+        });
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            loadPdf(e.dataTransfer.files[0]);
+        });
+        document.getElementById('convert-btn').addEventListener('click', convert);
+    </script>
+</body>
+</html>
