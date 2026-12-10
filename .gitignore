@@ -13,3 +13,5 @@ __pycache__/
 *.pyc
 converter-backend/*.docx
 converter-backend/*.pdf
+**/.venv/
+**/__pycache__/
