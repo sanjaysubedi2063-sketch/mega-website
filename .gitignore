@@ -1,0 +1,4 @@
+.aider*
+.env
+converter-backend/.env
+.env.local
