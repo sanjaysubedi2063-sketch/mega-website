@@ -1,0 +1,143 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Combine multiple images into a professional PDF document instantly in your browser securely.">
+    <meta name="theme-color" content="#5856d6">
+    <title>Images to PDF Compiler - Sanjay Subedi Converter</title>
+    <link rel="stylesheet" href="assets/index.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
+    <div class="workspace">
+        <div class="header">
+            <h1>Images to PDF Compiler</h1>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
+        </div>
+        <div class="main-panel">
+            <div class="tool-container">
+                <div class="tool-section">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Drop or select multiple images to combine into PDF pages</p>
+                        <input type="file" id="img-to-pdf-input" accept="image/*" multiple style="display:none;">
+                    </div>
+                    <button class="action-btn" onclick="executeImgToPdf()">Compile &amp; Download PDF Document</button>
+                </div>
+            </div>
+            <div class="preview-panel">
+                <div class="preview-header">Live Step &amp; Render Preview</div>
+                <div class="live-logs" id="log-console">&gt; Images to PDF tool initialized. Select images.</div>
+                <div class="visual-preview-box" id="preview-display">
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/index.js"></script>
+    <script>
+        let stagedImagesList = [];
+
+        function loadImageFile(file) {
+            return new Promise((resolve, reject) => {
+                if (!file.type.startsWith('image/')) {
+                    reject(new Error('Unsupported file type: ' + file.name));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.className = 'preview-thumb';
+                    img.onload = () => resolve({ img, name: file.name, type: file.type });
+                    img.onerror = reject;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleFiles(fileList) {
+            const files = Array.from(fileList || []);
+            if (files.length === 0) return;
+
+            const previewBox = document.getElementById('preview-display');
+            previewBox.innerHTML = '';
+            stagedImagesList = [];
+
+            try {
+                const loaded = await Promise.all(files.map(loadImageFile));
+                stagedImagesList = loaded;
+                document.getElementById('dropzone').classList.add('loaded');
+                document.getElementById('dropzone-text').textContent = `${loaded.length} image(s) staged`;
+                loaded.forEach((item, index) => {
+                    logAction(`Staged image [${index + 1}]: ${item.name} (${item.img.width}x${item.img.height}px)`);
+                    previewBox.appendChild(item.img);
+                });
+            } catch (err) {
+                logAction('Error: Failed to load one or more selected images.');
+            }
+        }
+
+        function imageToPdfSafeDataUrl(img, mimeType) {
+            const canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            const ctx = canvas.getContext('2d');
+            if (mimeType === 'image/jpeg') {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0);
+                return { dataUrl: canvas.toDataURL('image/jpeg', 0.92), format: 'JPEG' };
+            }
+            ctx.drawImage(img, 0, 0);
+            return { dataUrl: canvas.toDataURL('image/png'), format: 'PNG' };
+        }
+
+        function executeImgToPdf() {
+            if (stagedImagesList.length === 0) {
+                alert('Please select at least one image first.');
+                return;
+            }
+            logAction('Compiling images into PDF document...');
+            const { jsPDF } = window.jspdf;
+            const pdfDoc = new jsPDF({ unit: 'mm', format: 'a4' });
+            const margin = 10;
+            const maxW = pdfDoc.internal.pageSize.getWidth() - margin * 2;
+            const maxH = pdfDoc.internal.pageSize.getHeight() - margin * 2;
+
+            stagedImagesList.forEach((item, index) => {
+                if (index > 0) pdfDoc.addPage();
+
+                const ratio = Math.min(maxW / item.img.width, maxH / item.img.height);
+                const renderW = item.img.width * ratio;
+                const renderH = item.img.height * ratio;
+                const offsetX = margin + (maxW - renderW) / 2;
+                const offsetY = margin + (maxH - renderH) / 2;
+
+                const normalized = imageToPdfSafeDataUrl(item.img, item.type);
+                pdfDoc.addImage(normalized.dataUrl, normalized.format, offsetX, offsetY, renderW, renderH);
+            });
+
+            pdfDoc.save('Compiled_Images.pdf');
+            logAction('Success: PDF document compiled and downloaded.');
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('img-to-pdf-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => { handleFiles(e.target.files); input.value = ''; });
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+    </script>
+</body>
+</html>

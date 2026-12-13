@@ -1,0 +1,9 @@
+﻿@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+@source "../app/**/*.{ts,tsx}";
+@source "../components/**/*.{ts,tsx}";
+
+@layer base {
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+}

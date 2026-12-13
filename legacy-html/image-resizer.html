@@ -1,0 +1,166 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Free Online Image Canvas Resizer - Resize JPG and PNG instantly in your browser securely.">
+    <meta name="theme-color" content="#5856d6">
+    <title>Free Online Image Canvas Resizer - Sanjay Subedi Converter</title>
+    <link rel="stylesheet" href="assets/index.css">
+</head>
+<body>
+
+    <div class="sidebar" id="app-sidebar"></div>
+
+    <div class="workspace">
+        <div class="header">
+            <h1>Advanced Online Image Canvas Resizer</h1>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Client-Side Safe Execution</span>
+        </div>
+
+        <div class="main-panel">
+            <div class="tool-container">
+                <div class="tool-section">
+                    <div class="dropzone" id="dropzone">
+                        <p id="dropzone-text">Click or Drop target image file here to resize</p>
+                        <input type="file" id="resizer-input" accept="image/*" style="display:none;">
+                    </div>
+                    <div style="display: flex; gap:15px;">
+                        <div class="input-group" style="flex:1;">
+                            <label>Target Width (px)</label>
+                            <input type="number" id="resize-w" value="800" min="1" max="10000" oninput="syncAspect('w')">
+                        </div>
+                        <div class="input-group" style="flex:1;">
+                            <label>Target Height (px)</label>
+                            <input type="number" id="resize-h" value="600" min="1" max="10000" oninput="syncAspect('h')">
+                        </div>
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 15px; font-size: 0.9rem; color: var(--text-muted); cursor: pointer;">
+                        <input type="checkbox" id="lock-aspect" checked>
+                        Lock Aspect Ratio
+                    </label>
+                    <button class="action-btn" onclick="executeImageResize()">Process &amp; Download Resized Image</button>
+                </div>
+            </div>
+
+            <div class="preview-panel">
+                <div class="preview-header">Live Step &amp; Render Preview</div>
+                <div class="live-logs" id="log-console">&gt; Resizer tool initialized. Upload an image to start.</div>
+                <div class="visual-preview-box" id="preview-display">
+                    <span style="color: var(--text-muted); font-size: 0.9rem; margin-top: 40px;">No preview generated yet.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/index.js"></script>
+    <script>
+        let singleStagedImage = null;
+        let originalAspect = 800 / 600;
+
+        function clearVisualPreview() {
+            const previewBox = document.getElementById('preview-display');
+            if (previewBox) previewBox.innerHTML = '';
+        }
+
+        function addVisualPreviewElement(element) {
+            const previewBox = document.getElementById('preview-display');
+            if (previewBox) previewBox.appendChild(element);
+        }
+
+        function syncAspect(changedAxis) {
+            if (!document.getElementById('lock-aspect').checked) return;
+            const wInput = document.getElementById('resize-w');
+            const hInput = document.getElementById('resize-h');
+
+            if (changedAxis === 'w') {
+                const w = parseInt(wInput.value, 10);
+                if (w > 0) hInput.value = Math.max(1, Math.round(w / originalAspect));
+            } else {
+                const h = parseInt(hInput.value, 10);
+                if (h > 0) wInput.value = Math.max(1, Math.round(h * originalAspect));
+            }
+        }
+
+        function loadImageFile(file) {
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                alert('Please select a valid image file.');
+                return;
+            }
+            clearVisualPreview();
+            logAction(`Loading file: ${file.name}`);
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.className = 'preview-thumb';
+                img.onload = function() {
+                    singleStagedImage = img;
+                    originalAspect = this.width / this.height;
+                    document.getElementById('dropzone').classList.add('loaded');
+                    document.getElementById('dropzone-text').textContent = `${file.name} (${this.width}x${this.height}px)`;
+                    logAction(`Original Dimensions - Width: ${this.width}px, Height: ${this.height}px`);
+                    document.getElementById('resize-w').value = this.width;
+                    document.getElementById('resize-h').value = this.height;
+                    addVisualPreviewElement(singleStagedImage);
+                };
+                img.onerror = function() {
+                    logAction('Error: Could not decode the selected image.');
+                };
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function executeImageResize() {
+            if (!singleStagedImage) {
+                alert('Please upload an image file first.');
+                return;
+            }
+
+            const targetWidth = parseInt(document.getElementById('resize-w').value, 10);
+            const targetHeight = parseInt(document.getElementById('resize-h').value, 10);
+
+            if (!Number.isFinite(targetWidth) || !Number.isFinite(targetHeight) || targetWidth < 1 || targetHeight < 1 || targetWidth > 10000 || targetHeight > 10000) {
+                alert('Please enter valid width and height values between 1 and 10000 pixels.');
+                return;
+            }
+
+            clearVisualPreview();
+            logAction(`Resizing canvas to width: ${targetWidth}px, height: ${targetHeight}px...`);
+
+            const outputCanvas = document.createElement('canvas');
+            outputCanvas.width = targetWidth;
+            outputCanvas.height = targetHeight;
+
+            const ctx = outputCanvas.getContext('2d');
+            ctx.drawImage(singleStagedImage, 0, 0, targetWidth, targetHeight);
+
+            const processedDataUrl = outputCanvas.toDataURL('image/png');
+
+            const previewImg = document.createElement('img');
+            previewImg.src = processedDataUrl;
+            previewImg.className = 'preview-thumb';
+            addVisualPreviewElement(previewImg);
+
+            const downloadLink = document.createElement('a');
+            downloadLink.download = `Resized_${targetWidth}x${targetHeight}.png`;
+            downloadLink.href = processedDataUrl;
+            downloadLink.click();
+            logAction('Success: Resized image successfully processed and downloaded.');
+        }
+
+        const dropzone = document.getElementById('dropzone');
+        const input = document.getElementById('resizer-input');
+        dropzone.addEventListener('click', () => input.click());
+        input.addEventListener('change', e => { loadImageFile(e.target.files[0]); input.value = ''; });
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            loadImageFile(e.dataTransfer.files[0]);
+        });
+    </script>
+</body>
+</html>
