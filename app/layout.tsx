@@ -4,7 +4,7 @@ import { Navigation } from '@/components/Navigation';
 
 export const metadata: Metadata = {
   title: 'Sanjay Converter Suite — Private Client-Side Document & Image Tools',
-  description: 'Convert PDF, Word (.docx), PowerPoint (.pptx), and Images 100% locally in your browser.',
+  description: 'Convert Word (.docx) to PDF, merge images, and resize images cleanly.',
 };
 
 export const viewport: Viewport = {
@@ -43,3 +43,4 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     </html>
   );
 }
+

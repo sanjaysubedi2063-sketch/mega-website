@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, FileText, Image as ImageIcon, Presentation, Settings, ShieldCheck } from 'lucide-react';
+import { Home, FileText, Layers, Maximize2, Settings, ShieldCheck } from 'lucide-react';
 import { CONVERTER_TOOLS } from '@/lib/tools-registry';
 
 export function Navigation() {
@@ -80,14 +80,14 @@ export function Navigation() {
         <Link href="/" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${isActive('/') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
           <Home className="h-5 w-5" />Hub
         </Link>
-        <Link href="/tools/pdf-to-word" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('word') || pathname.includes('pdf-to-images') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
+        <Link href="/tools/word-to-pdf" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('word-to-pdf') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
           <FileText className="h-5 w-5" />Docs
         </Link>
-        <Link href="/tools/powerpoint-to-pdf" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('powerpoint') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
-          <Presentation className="h-5 w-5" />Slides
+        <Link href="/tools/image-merge" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('image-merge') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
+          <Layers className="h-5 w-5" />Merge
         </Link>
-        <Link href="/tools/images-to-pdf" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('image') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
-          <ImageIcon className="h-5 w-5" />Images
+        <Link href="/tools/image-resizer" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${pathname.includes('image-resizer') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
+          <Maximize2 className="h-5 w-5" />Resize
         </Link>
         <Link href="/settings" className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1 text-[11px] font-medium ${isActive('/settings') ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-zinc-400'}`}>
           <Settings className="h-5 w-5" />Settings
@@ -96,3 +96,5 @@ export function Navigation() {
     </>
   );
 }
+
+
