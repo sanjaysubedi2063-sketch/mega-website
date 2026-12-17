@@ -2,7 +2,7 @@
 .env
 converter-backend/.env
 .env.local
-﻿node_modules/
+node_modules/
 .next/
 out/
 .DS_Store

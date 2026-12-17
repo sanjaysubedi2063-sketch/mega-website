@@ -5,35 +5,49 @@ export interface ConverterToolMeta {
   description: string;
   category: 'office' | 'image';
   acceptedHint: string;
-  accent: string;
+  iconKey: 'file-text' | 'layers' | 'maximize';
+  badgeClasses: string;
 }
+
+export const BRAND = {
+  name: 'Subedi Tools',
+  tagline: 'Private, browser-based utilities',
+  author: 'Sanjay Subedi',
+  formatsNote: 'DOCX \u00b7 PNG \u00b7 JPG \u00b7 WebP \u00b7 GIF',
+} as const;
 
 export const CONVERTER_TOOLS: ConverterToolMeta[] = [
   {
     slug: 'word-to-pdf',
-    title: 'Word (.docx) to PDF',
-    shortTitle: 'Word -> PDF',
-    description: 'Converts structured DOCX headings, nested formatting, lists, tables, and embedded images into PDF.',
+    title: 'Word to PDF',
+    shortTitle: 'Word to PDF',
+    description: 'Turn .docx files into clean, print-ready PDFs with preserved headings, tables, and images.',
     category: 'office',
-    acceptedHint: 'Word (.docx)',
-    accent: 'text-blue-600 dark:text-blue-400',
+    acceptedHint: 'DOCX',
+    iconKey: 'file-text',
+    badgeClasses:
+      'bg-blue-50 text-blue-600 ring-blue-200/70 dark:bg-blue-950/50 dark:text-blue-400 dark:ring-blue-800/60',
   },
   {
     slug: 'image-merge',
-    title: 'Image Attach & Merger',
+    title: 'Image Merger',
     shortTitle: 'Merge Images',
-    description: 'Stacks or stitches multiple images vertically or horizontally within safe browser canvas budgets.',
+    description: 'Combine multiple photos vertically or horizontally into one sharp image.',
     category: 'image',
-    acceptedHint: 'JPG, PNG, WebP, GIF',
-    accent: 'text-cyan-600 dark:text-cyan-400',
+    acceptedHint: 'PNG \u00b7 JPG \u00b7 WebP \u00b7 GIF',
+    iconKey: 'layers',
+    badgeClasses:
+      'bg-emerald-50 text-emerald-600 ring-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-400 dark:ring-emerald-800/60',
   },
   {
     slug: 'image-resizer',
-    title: 'Image Canvas Resizer',
+    title: 'Image Resizer',
     shortTitle: 'Resize Image',
-    description: 'Resizes images with aspect-ratio lock, stepped downscaling, and PNG/JPG/WebP quality controls.',
+    description: 'Resize photos to exact dimensions with aspect-ratio lock and format/quality controls.',
     category: 'image',
-    acceptedHint: 'JPG, PNG, WebP, GIF',
-    accent: 'text-amber-600 dark:text-amber-400',
+    acceptedHint: 'PNG \u00b7 JPG \u00b7 WebP \u00b7 GIF',
+    iconKey: 'maximize',
+    badgeClasses:
+      'bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-950/50 dark:text-amber-400 dark:ring-amber-800/60',
   },
 ];

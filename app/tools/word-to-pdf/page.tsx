@@ -60,8 +60,8 @@ export default function WordToPdfPage() {
   };
   return (
     <ConverterShell
-      title="Word to PDF (.docx)"
-      subtitle="Renders Word headings, paragraphs, and bullet lists into a paginated PDF offline."
+      title="Word to PDF"
+      subtitle="Turn .docx files into clean, print-ready PDFs with preserved headings, tables, and images."
       accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       busy={busy}
       dropLabel={file ? `${file.name} (${formatBytes(file.size)})` : 'Drop a .docx Word file to convert'}

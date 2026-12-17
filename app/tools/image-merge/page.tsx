@@ -78,8 +78,8 @@ export default function ImageMergePage() {
 
   return (
     <ConverterShell
-      title="Image Attach & Merger"
-      subtitle="Stack or stitch multiple images with automatic width/height alignment."
+      title="Image Merger"
+      subtitle="Combine multiple photos vertically or horizontally into one sharp image."
       accept="image/*"
       multiple
       busy={busy}

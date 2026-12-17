@@ -81,8 +81,8 @@ export default function ImageResizerPage() {
 
   return (
     <ConverterShell
-      title="Image Canvas Resizer"
-      subtitle="Stepped high-quality downscaling with aspect-ratio lock, fit modes, and format compression."
+      title="Image Resizer"
+      subtitle="Resize photos to exact dimensions with aspect-ratio lock and format/quality controls."
       accept="image/*"
       busy={busy}
       dropLabel={source ? source.file.name : 'Drop an image to resize'}
