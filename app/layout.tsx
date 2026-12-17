@@ -6,24 +6,51 @@ import { BrandMark } from '@/components/BrandMark';
 import { QuickDropProvider } from '@/components/QuickDropContext';
 import { BRAND, CONVERTER_TOOLS } from '@/lib/tools-registry';
 
+const TS = '/';
+
 export const metadata: Metadata = {
   metadataBase: new URL(BRAND.domain),
+  applicationName: BRAND.name,
+  authors: [{ name: BRAND.author, url: BRAND.domain }],
+  creator: BRAND.author,
+  publisher: BRAND.name,
+  keywords: [
+    'FormaKit',
+    'Word to PDF',
+    'DOCX to PDF online free',
+    'Image Merger',
+    'Combine images online',
+    'Image Resizer',
+    'Resize photo to exact pixels',
+    'browser file converter',
+  ],
   title: {
-    default: `${BRAND.name} \u2014 Word to PDF, Image Merger & Image Resizer`,
-    template: `%s \u00b7 ${BRAND.name}`,
+    default: `${BRAND.name} \u2014 Free Word to PDF, Image Merger & Image Resizer`,
+    template: `%s | ${BRAND.name}`,
   },
   description:
-    'Convert Word documents to PDF, merge photos, and resize images cleanly right from your browser. Private by design with no sign-up required.',
+    'FormaKit gives you fast, private browser tools to convert Word (.docx) to PDF, merge multiple images, and resize photos with no sign-up or watermarks.',
   alternates: {
     canonical: '/',
   },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
   openGraph: {
     type: 'website',
-    url: BRAND.domain,
+    locale: 'en_US',
+    url: `${BRAND.domain}/`,
     siteName: BRAND.name,
-    title: `${BRAND.name} \u2014 Simple Tools for Everyday Files`,
+    title: `${BRAND.name} \u2014 Free Word to PDF, Image Merger & Image Resizer`,
     description:
-      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right from your browser.',
+      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right in your browser. Private by design, no sign-up.',
     images: [
       {
         url: '/og-image.png',
@@ -35,9 +62,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${BRAND.name} \u2014 Simple Tools for Everyday Files`,
+    title: `${BRAND.name} \u2014 Free Word to PDF, Image Merger & Image Resizer`,
     description:
-      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right from your browser.',
+      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right in your browser.',
     images: ['/og-image.png'],
   },
 };
@@ -62,26 +89,49 @@ const themeInitScript = `
 })();
 `;
 
-const jsonLd = {
+const siteGraphJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: BRAND.name,
-  url: BRAND.domain,
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Any',
-  description:
-    'Browser-based utilities to convert Word (.docx) files to PDF, merge multiple images, and resize photos with format and quality controls.',
-  offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
-  },
-  author: {
-    '@type': 'Person',
-    name: BRAND.author,
-    url: BRAND.domain,
-  },
-  featureList: ['Word to PDF (.docx)', 'Image Merger', 'Image Resizer'],
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${BRAND.domain}/#website`,
+      name: BRAND.name,
+      alternateName: ['FormaKit Tools', 'FormaKit by Sanjay Subedi'],
+      url: `${BRAND.domain}/`,
+      description:
+        'Free browser-based utilities to convert Word (.docx) to PDF, merge images, and resize photos.',
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${BRAND.domain}/#app`,
+      name: BRAND.name,
+      url: `${BRAND.domain}/`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+      author: {
+        '@type': 'Person',
+        name: BRAND.author,
+        url: `${BRAND.domain}/`,
+      },
+      featureList: ['Word to PDF (.docx)', 'Image Merger', 'Image Resizer'],
+    },
+    {
+      '@type': 'ItemList',
+      name: `${BRAND.name} Tools`,
+      itemListElement: CONVERTER_TOOLS.map((tool, index) => ({
+        '@type': 'SiteNavigationElement',
+        position: index + 1,
+        name: tool.title,
+        description: tool.description,
+        url: `${BRAND.domain}/tools/${tool.slug}${TS}`,
+      })),
+    },
+  ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -97,7 +147,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraphJsonLd) }}
         />
       </head>
       <body className="flex min-h-screen flex-col font-sans text-slate-900 antialiased dark:text-zinc-100">

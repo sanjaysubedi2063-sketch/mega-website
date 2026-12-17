@@ -64,8 +64,25 @@ const FAQS = [
 ];
 
 export default function HomePage() {
+  const homeFaqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQS.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.a,
+      },
+    })),
+  };
+
   return (
     <div className="space-y-14 sm:space-y-16">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd) }}
+      />
       <div className="space-y-6">
         <section className="relative overflow-hidden rounded-3xl px-4 py-6 text-center sm:px-8 sm:py-8">
           <div aria-hidden="true" className="bg-hero-ambient pointer-events-none absolute inset-0" />
