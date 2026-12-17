@@ -269,25 +269,13 @@ function parseRelsXml(xml: string | null, baseDir = 'word/'): Map<string, string
 }
 export async function wordToPdfEngine(
   file: File,
-  opts: { pageSize?: 'A4' | 'LETTER'; onLog?: (msg: string) => void }
+  opts: { pageSize?: 'NATIVE' | 'A4' | 'LETTER'; onLog?: (msg: string) => void }
 ): Promise<{ blob: Blob; pageCount: number; previewThumbs: Blob[] }> {
-  // SERVER_FIRST_BRIDGE_wordToPdfEngine
   try {
-    return await convertOfficeToPdfServer(file, opts?.onLog);
+    return await convertOfficeToPdfServer(file, opts?.onLog, opts?.pageSize || 'NATIVE');
   } catch (serverErr) {
     const reason = serverErr instanceof Error ? serverErr.message : 'Server unavailable';
-    opts?.onLog?.(`Word->PDF: local LibreOffice server skipped (${reason}). Falling back to offline browser renderer...`);
-  }
-
-  try {
-    return await convertOfficeToPdfServer(file, opts?.onLog);
-  } catch (err) {
-    opts?.onLog?.('Backend error (' + (err instanceof Error ? err.message : String(err)) + '), using local fallback...');
-  }
-  try {
-    return await convertOfficeToPdfServer(file, opts.onLog);
-  } catch (err) {
-    opts.onLog?.('Backend error (' + (err instanceof Error ? err.message : String(err)) + '), using local browser fallback...');
+    opts?.onLog?.(`Word->PDF: backend unavailable (${reason}). Falling back to offline browser renderer...`);
   }
   ensurePdfMakeReady();
   const zip = await loadSafeOoxmlZip(file, 'word/document.xml');
@@ -811,26 +799,12 @@ export async function powerpointToPdfEngine(
   file: File,
   opts: { onLog?: (msg: string) => void }
 ): Promise<{ blob: Blob; slideCount: number; previewThumbs: Blob[] }> {
-  // SERVER_FIRST_BRIDGE_powerpointToPdfEngine
   try {
-    const srv = await convertOfficeToPdfServer(file, opts?.onLog);
+    const srv = await convertOfficeToPdfServer(file, opts?.onLog, 'NATIVE');
     return { blob: srv.blob, slideCount: srv.pageCount, previewThumbs: srv.previewThumbs };
   } catch (serverErr) {
     const reason = serverErr instanceof Error ? serverErr.message : 'Server unavailable';
-    opts?.onLog?.(`PPTX->PDF: local LibreOffice server skipped (${reason}). Falling back to offline browser renderer...`);
-  }
-
-  try {
-    const srv = await convertOfficeToPdfServer(file, opts?.onLog);
-    return { blob: srv.blob, slideCount: srv.pageCount, previewThumbs: srv.previewThumbs };
-  } catch (err) {
-    opts?.onLog?.('Backend error (' + (err instanceof Error ? err.message : String(err)) + '), using local fallback...');
-  }
-  try {
-    const res = await convertOfficeToPdfServer(file, opts.onLog);
-    return { blob: res.blob, slideCount: res.pageCount, previewThumbs: res.previewThumbs };
-  } catch (err) {
-    opts.onLog?.('Backend error (' + (err instanceof Error ? err.message : String(err)) + '), using local browser fallback...');
+    opts?.onLog?.(`PPTX->PDF: backend unavailable (${reason}). Falling back to offline browser renderer...`);
   }
   const zip = await loadSafeOoxmlZip(file, 'ppt/presentation.xml');
   const slidePaths = Object.keys(zip.files)
@@ -1304,7 +1278,7 @@ function isStandaloneLine(text: string): boolean {
 
 export async function pdfToWordEngine(
   file: File,
-  opts: { pageRange?: string; includePageSnapshots?: boolean; aiMode?: boolean; onLog?: (msg: string) => void }
+  opts: { pageRange?: string; mode?: 'flow' | 'exact'; includePageSnapshots?: boolean; aiMode?: boolean; onLog?: (msg: string) => void }
 ): Promise<{ blob: Blob; pageCount: number; paragraphCount: number; previewLines: string[] }> {
   try {
     return await convertPdfToWordServer(file, opts);
@@ -1831,10 +1805,40 @@ export async function pdfToWordEngine(
 }
 
 // === SERVER_CONVERTER_BRIDGE ===
-const CONVERTER_API_URL =
-  process.env.NEXT_PUBLIC_CONVERTER_API_URL || 'http://localhost:8000';
+function getConverterApiUrl(): string {
+  if (process.env.NEXT_PUBLIC_CONVERTER_API_URL) {
+    return process.env.NEXT_PUBLIC_CONVERTER_API_URL.replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:8000`;
+  }
+  return 'http://127.0.0.1:8000';
+}
 
-async function renderPdfPreviewThumbs(pdfBlob: Blob, maxPages = 6): Promise<{ pageCount: number; previewThumbs: Blob[] }> {
+async function extractDocxPreviewLines(docxBlob: Blob, maxLines = 40): Promise<string[]> {
+  try {
+    const zip = await JSZip.loadAsync(await docxBlob.arrayBuffer());
+    const xmlStr = await zip.file('word/document.xml')?.async('text');
+    if (!xmlStr) return [];
+    const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+    const lines: string[] = [];
+    for (const p of Array.from(doc.getElementsByTagNameNS('*', 'p'))) {
+      const txt = Array.from(p.getElementsByTagNameNS('*', 't'))
+        .map((t) => t.textContent || '')
+        .join('')
+        .trim();
+      if (txt) {
+        lines.push(txt);
+        if (lines.length >= maxLines) break;
+      }
+    }
+    return lines;
+  } catch {
+    return [];
+  }
+}
+
+async function renderPdfPreviewThumbs(pdfBlob: Blob, maxPages = 12): Promise<{ pageCount: number; previewThumbs: Blob[] }> {
   const pdfjs = getPdfJs();
   const doc = await pdfjs.getDocument({ data: await pdfBlob.arrayBuffer() }).promise;
   const pageCount = doc.numPages;
@@ -1865,12 +1869,14 @@ async function renderPdfPreviewThumbs(pdfBlob: Blob, maxPages = 6): Promise<{ pa
 
 export async function convertOfficeToPdfServer(
   file: File,
-  onLog?: (msg: string) => void
+  onLog?: (msg: string) => void,
+  pageSize: 'NATIVE' | 'A4' | 'LETTER' = 'NATIVE'
 ): Promise<{ blob: Blob; pageCount: number; previewThumbs: Blob[] }> {
   const form = new FormData();
   form.append('file', file);
-  onLog?.('Converting via Headless LibreOffice layout engine...');
-  const res = await fetch(`${CONVERTER_API_URL}/api/convert/office-to-pdf`, {
+  form.append('page_size', pageSize);
+  onLog?.(`Converting via Headless LibreOffice layout engine (${pageSize})...`);
+  const res = await fetch(`${getConverterApiUrl()}/api/convert/office-to-pdf`, {
     method: 'POST',
     body: form,
   });
@@ -1883,11 +1889,12 @@ export async function convertOfficeToPdfServer(
 
 export async function convertPdfToWordServer(
   file: File,
-  opts: { pageRange?: string; includePageSnapshots?: boolean; aiMode?: boolean; onLog?: (msg: string) => void }
+  opts: { pageRange?: string; mode?: 'flow' | 'exact'; includePageSnapshots?: boolean; aiMode?: boolean; onLog?: (msg: string) => void }
 ): Promise<{ blob: Blob; pageCount: number; paragraphCount: number; previewLines: string[] }> {
   const form = new FormData();
   form.append('file', file);
   if (opts?.pageRange) form.append('page_range', opts.pageRange);
+  form.append('mode', opts?.mode || 'flow');
   form.append('include_page_snapshots', String(Boolean(opts?.includePageSnapshots)));
   form.append('ai_mode', String(Boolean(opts?.aiMode)));
 
@@ -1895,7 +1902,7 @@ export async function convertPdfToWordServer(
   opts?.onLog?.(
     isAi
       ? 'Running AI Vision layout analysis (Gemini/Groq)...'
-      : 'Converting via Fast Native C++ engine + 300 DPI vector protection...'
+      : 'Converting via Adobe + Post-Processor layout engine...'
   );
 
   const startedAt = Date.now();
@@ -1906,7 +1913,7 @@ export async function convertPdfToWordServer(
 
   let res: Response;
   try {
-    res = await fetch(CONVERTER_API_URL + '/api/convert/pdf-to-word', {
+    res = await fetch(`${getConverterApiUrl()}/api/convert/pdf-to-word`, {
       method: 'POST',
       body: form,
     });
@@ -1919,13 +1926,13 @@ export async function convertPdfToWordServer(
   const blob = await res.blob();
   const pageCount = Number(res.headers.get('X-Page-Count') || 1);
   const paragraphCount = Number(res.headers.get('X-Paragraph-Count') || 0);
-  const engine = res.headers.get('X-Conversion-Engine') || (isAi ? 'AI Vision' : 'pymupdf-semantic-native-v3');
-  const quality = res.headers.get('X-Quality-Status') || 'passed';
+  const engine = res.headers.get('X-Conversion-Engine') || (isAi ? 'AI Vision' : 'adobe-pdf-services-sdk');
   const cacheStatus = res.headers.get('X-Cache') || 'MISS';
   const serverMs = res.headers.get('X-Elapsed-Ms');
   const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(2);
   const timingInfo = serverMs ? `${elapsedSec}s total / ${serverMs}ms server` : `${elapsedSec}s`;
 
+  const extractedLines = await extractDocxPreviewLines(blob, 40);
   opts?.onLog?.(
     `Built .docx in ${timingInfo} (${pageCount} page(s), ${paragraphCount} blocks, engine: ${engine}, cache: ${cacheStatus}).`
   );
@@ -1934,8 +1941,6 @@ export async function convertPdfToWordServer(
     blob,
     pageCount,
     paragraphCount,
-    previewLines: [
-      'Converted ' + pageCount + ' page(s) in ' + elapsedSec + 's | Engine: ' + engine + ' | Status: ' + quality + '.',
-    ],
+    previewLines: extractedLines,
   };
 }

@@ -19,8 +19,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pypdf import PdfReader
 
-from ai_pdf_pipeline import convert_pdf_to_docx_hybrid
-from engine_router import convert_office_to_pdf, find_soffice_binary
+from ai_pdf_pipeline import convert_pdf_to_docx_hybrid as convert_pdf_to_docx_ai_vision
+from engine_router import convert_office_to_pdf, convert_pdf_to_pptx, find_soffice_binary
+from hybrid_pdf_to_word import convert_pdf_to_docx_hybrid
 from job_sandbox import validate_file_magic
 from native_pdf_engine import convert_pdf_to_docx_native, warm_worker_pool
 from v2_api_router import router as v2_router
@@ -43,6 +44,8 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=[
         "X-Page-Count",
+        "X-Slide-Count",
+        "X-Aspect-Label",
         "X-Paragraph-Count",
         "X-Quality-Status",
         "X-Conversion-Engine",
@@ -138,7 +141,7 @@ def _append_page_snapshots(docx_bytes: bytes, pdf_bytes: bytes, page_indices_0ba
 def health():
     return {
         "status": "ok",
-        "default_pdf_engine": "pdf2docx-parallel",
+        "default_pdf_engine": "adobe-hybrid-with-postprocessor",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY")),
         "groq_configured": bool(os.getenv("GROQ_API_KEY")),
         "libreoffice_configured": bool(find_soffice_binary()),
@@ -147,7 +150,10 @@ def health():
 
 
 @app.post("/api/convert/office-to-pdf")
-def office_to_pdf(file: UploadFile = File(...)):
+def office_to_pdf(
+    file: UploadFile = File(...),
+    page_size: str = Form("NATIVE"),
+):
     t0 = time.perf_counter()
     ext = Path(file.filename or "document.docx").suffix.lower()
     if ext not in OFFICE_EXTS:
@@ -158,7 +164,8 @@ def office_to_pdf(file: UploadFile = File(...)):
     if not ok:
         raise HTTPException(status_code=400, detail=reason)
 
-    cache_key = hashlib.sha256(raw_bytes + f"|office-to-pdf|{ext}".encode()).hexdigest()
+    norm_size = (page_size or "NATIVE").strip().upper()
+    cache_key = hashlib.sha256(raw_bytes + f"|office-to-pdf|{ext}|ps={norm_size}".encode()).hexdigest()
     cached = _cache_get(cache_key)
     if cached:
         pdf_bytes, resp_headers = cached
@@ -166,56 +173,97 @@ def office_to_pdf(file: UploadFile = File(...)):
         return Response(content=pdf_bytes, media_type="application/pdf", headers=resp_headers)
 
     try:
-        pdf_bytes, meta = convert_office_to_pdf(raw_bytes, ext.lstrip("."))
+        pdf_bytes, meta = convert_office_to_pdf(raw_bytes, ext.lstrip("."), page_size=norm_size)
     except RuntimeError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
     page_count = len(PdfReader(io.BytesIO(pdf_bytes)).pages)
     elapsed_ms = round((time.perf_counter() - t0) * 1000)
     out_name = f"{Path(file.filename or 'converted').stem}.pdf"
-
-    if isinstance(meta, str):
-        import json as _json
-        try:
-            _parsed = _json.loads(meta)
-            meta = _parsed if isinstance(_parsed, dict) else {"engine": meta}
-        except Exception:
-            meta = {"engine": meta or "hybrid"}
-    elif not isinstance(meta, dict):
-        meta = {}
-    if "pages" not in meta:
-        try:
-            import fitz as _fitz
-            meta["pages"] = len(_fitz.open(stream=pdf_bytes, filetype="pdf"))
-        except Exception:
-            meta["pages"] = len(selected_pages) if selected_pages else 0
-    if "blocks" not in meta:
-        try:
-            import io as _io, docx as _docx
-            _d = _docx.Document(_io.BytesIO(docx_bytes))
-            meta["blocks"] = len(_d.paragraphs) + len(_d.tables)
-        except Exception:
-            meta["blocks"] = 0
-    meta.setdefault("quality", "ok")
-    meta.setdefault("engine", "hybrid")
+    engine_name = meta.get("engine", "libreoffice-isolated") if isinstance(meta, dict) else "libreoffice-isolated"
 
     resp_headers = {
         "Content-Disposition": f'attachment; filename="{out_name}"',
         "X-Page-Count": str(page_count),
-        "X-Conversion-Engine": meta["engine"],
+        "X-Conversion-Engine": engine_name,
         "X-Elapsed-Ms": str(elapsed_ms),
         "X-Cache": "MISS",
     }
     _cache_put(cache_key, pdf_bytes, resp_headers)
-    _log_telemetry("/api/convert/office-to-pdf", ext.lstrip("."), "pdf", meta["engine"], page_count, elapsed_ms, "MISS")
+    _log_telemetry("/api/convert/office-to-pdf", ext.lstrip("."), "pdf", engine_name, page_count, elapsed_ms, "MISS")
 
     return Response(content=pdf_bytes, media_type="application/pdf", headers=resp_headers)
+
+
+@app.post("/api/convert/pdf-to-pptx")
+def pdf_to_pptx(
+    file: UploadFile = File(...),
+    page_range: str = Form(""),
+    mode: str = Form("editable"),
+    dpi: int = Form(180),
+    quality: int = Form(88),
+):
+    t0 = time.perf_counter()
+    pdf_bytes = file.file.read()
+    ok, reason = validate_file_magic(pdf_bytes, "pdf")
+    if not ok:
+        raise HTTPException(status_code=400, detail=reason)
+
+    doc = pymupdf.open(stream=pdf_bytes, filetype="pdf")
+    if doc.is_encrypted:
+        doc.close()
+        raise HTTPException(status_code=400, detail="PDF is password-protected. Please unlock it first.")
+    total_pages = len(doc)
+    doc.close()
+
+    selected_pages = _parse_page_range(page_range, total_pages)
+    clean_mode = (mode or "editable").strip().lower()
+    cache_key = hashlib.sha256(
+        pdf_bytes + f"|pdf-to-pptx|r={page_range}|m={clean_mode}|dpi={dpi}|q={quality}".encode()
+    ).hexdigest()
+    cached = _cache_get(cache_key)
+    if cached:
+        pptx_bytes, resp_headers = cached
+        return Response(
+            content=pptx_bytes,
+            media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            headers=resp_headers,
+        )
+
+    try:
+        pptx_bytes, meta = convert_pdf_to_pptx(
+            pdf_bytes, mode=clean_mode, dpi=dpi, quality=quality, page_indices=selected_pages
+        )
+    except Exception as exc:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    elapsed_ms = round((time.perf_counter() - t0) * 1000)
+    stem = Path(file.filename or "presentation.pdf").stem
+    safe_name = re.sub(r'[^\w\s\-.()]', "_", stem).strip() or "presentation"
+    resp_headers = {
+        "Content-Disposition": f'attachment; filename="{safe_name}.pptx"',
+        "X-Slide-Count": str(meta["slides"]),
+        "X-Aspect-Label": str(meta["aspect"]),
+        "X-Conversion-Engine": str(meta["engine"]),
+        "X-Elapsed-Ms": str(elapsed_ms),
+        "X-Cache": "MISS",
+    }
+    _cache_put(cache_key, pptx_bytes, resp_headers)
+    _log_telemetry("/api/convert/pdf-to-pptx", "pdf", "pptx", meta["engine"], meta["slides"], elapsed_ms, "MISS")
+
+    return Response(
+        content=pptx_bytes,
+        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        headers=resp_headers,
+    )
 
 
 @app.post("/api/convert/pdf-to-word")
 def pdf_to_word(
     file: UploadFile = File(...),
     page_range: str = Form(""),
+    mode: str = Form("flow"),
     ai_mode: str = Form("false"),
     include_page_snapshots: str = Form("false"),
     embed_snapshots: str = Form("false"),
@@ -229,13 +277,14 @@ def pdf_to_word(
         raise HTTPException(status_code=400, detail=reason)
 
     use_ai = ai_mode.strip().lower() in ("1", "true", "yes", "on")
+    clean_mode = "exact" if (mode or "").strip().lower() == "exact" else "flow"
     want_snapshots = (
         include_page_snapshots.strip().lower() in ("1", "true", "yes", "on")
         or embed_snapshots.strip().lower() in ("1", "true", "yes", "on")
     )
 
     cache_key = hashlib.sha256(
-        pdf_bytes + f"|pdf-to-word|r={page_range}|ai={use_ai}|snap={want_snapshots}".encode()
+        pdf_bytes + f"|pdf-to-word|r={page_range}|m={clean_mode}|ai={use_ai}|snap={want_snapshots}".encode()
     ).hexdigest()
     cached = _cache_get(cache_key)
     if cached:
@@ -260,7 +309,6 @@ def pdf_to_word(
         raise HTTPException(status_code=400, detail=f"Unable to read PDF structure: {exc}") from exc
 
     selected_pages = _parse_page_range(page_range, total_pages)
-
     has_ai_keys = bool(
         gemini_api_key.strip()
         or groq_api_key.strip()
@@ -269,27 +317,40 @@ def pdf_to_word(
     )
 
     try:
-        if not use_ai:
+        if use_ai:
+            docx_bytes, meta = convert_pdf_to_docx_ai_vision(
+                pdf_bytes=pdf_bytes,
+                page_indices_0based=selected_pages,
+                gemini_key=gemini_api_key,
+                groq_key=groq_api_key,
+            )
+        elif clean_mode == "exact":
+            docx_bytes, engine_tag = convert_pdf_to_docx_hybrid(
+                pdf_bytes=pdf_bytes,
+                page_indices_0based=selected_pages,
+                mode="exact",
+            )
+            d_tmp = DocxDocument(io.BytesIO(docx_bytes))
+            meta = {
+                "pages": len(selected_pages),
+                "blocks": len(d_tmp.paragraphs) + len(d_tmp.tables),
+                "quality": "exact-layout",
+                "engine": engine_tag,
+            }
+        else:
             docx_bytes, meta = convert_pdf_to_docx_native(
                 pdf_bytes=pdf_bytes,
                 page_indices_0based=selected_pages,
                 protect_diagrams=True,
             )
             if (meta if isinstance(meta, dict) else {}).get("is_scanned") and has_ai_keys:
-                docx_bytes, meta = convert_pdf_to_docx_hybrid(
+                docx_bytes, meta = convert_pdf_to_docx_ai_vision(
                     pdf_bytes=pdf_bytes,
                     page_indices_0based=selected_pages,
                     gemini_key=gemini_api_key,
                     groq_key=groq_api_key,
                 )
                 meta["quality"] = f"auto-ai-scanned ({meta['quality']})"
-        else:
-            docx_bytes, meta = convert_pdf_to_docx_hybrid(
-                pdf_bytes=pdf_bytes,
-                page_indices_0based=selected_pages,
-                gemini_key=gemini_api_key,
-                groq_key=groq_api_key,
-            )
 
         if want_snapshots:
             docx_bytes = _append_page_snapshots(docx_bytes, pdf_bytes, selected_pages)
@@ -302,18 +363,18 @@ def pdf_to_word(
     safe_name = re.sub(r'[^\w\s\-.()]', "_", stem).strip() or "converted"
     resp_headers = {
         "Content-Disposition": f'attachment; filename="{safe_name}.docx"',
-        "X-Page-Count": str(meta.get("pages", 0) if isinstance(meta, dict) else 0),
-        "X-Paragraph-Count": str(meta["blocks"]),
-        "X-Quality-Status": f"{meta['quality']} ({meta['engine']})",
-        "X-Conversion-Engine": meta["engine"],
-        "X-Pages-Processed": str(meta["pages"]),
-        "X-Block-Count": str(meta["blocks"]),
-        "X-Quality-Report": meta["quality"],
+        "X-Page-Count": str(meta.get("pages", len(selected_pages))),
+        "X-Paragraph-Count": str(meta.get("blocks", 0)),
+        "X-Quality-Status": f"{meta.get('quality', 'ok')} ({meta.get('engine', 'hybrid')})",
+        "X-Conversion-Engine": str(meta.get("engine", "hybrid")),
+        "X-Pages-Processed": str(meta.get("pages", len(selected_pages))),
+        "X-Block-Count": str(meta.get("blocks", 0)),
+        "X-Quality-Report": str(meta.get("quality", "ok")),
         "X-Elapsed-Ms": str(elapsed_ms),
         "X-Cache": "MISS",
     }
     _cache_put(cache_key, docx_bytes, resp_headers)
-    _log_telemetry("/api/convert/pdf-to-word", "pdf", "docx", meta["engine"], meta["pages"], elapsed_ms, "MISS")
+    _log_telemetry("/api/convert/pdf-to-word", "pdf", "docx", resp_headers["X-Conversion-Engine"], int(resp_headers["X-Page-Count"]), elapsed_ms, "MISS")
 
     return Response(
         content=docx_bytes,

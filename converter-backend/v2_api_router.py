@@ -11,8 +11,8 @@ import pymupdf
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 
-from ai_pdf_pipeline import convert_pdf_to_docx_hybrid
 from engine_router import find_soffice_binary, route_conversion
+from hybrid_pdf_to_word import convert_pdf_to_docx_hybrid
 from quality_gate import verify_docx_visual_fidelity
 
 router = APIRouter(prefix="/api/v2", tags=["v2-high-fidelity-converter"])
@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/v2", tags=["v2-high-fidelity-converter"])
 MIME_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     "png": "image/png",
     "jpg": "image/jpeg",
     "jpeg": "image/jpeg",
@@ -89,6 +90,8 @@ def v2_convert(
     protect_diagrams: bool = Form(True),
     verify_quality: bool = Form(False),
     dpi: int = Form(300),
+    quality: int = Form(92),
+    mode: str = Form("editable"),
 ):
     raw_bytes = file.file.read()
     orig_name = file.filename or "document.bin"
@@ -100,7 +103,7 @@ def v2_convert(
         raise HTTPException(status_code=400, detail="Uploaded file has no extension.")
 
     cache_key = hashlib.sha256(
-        raw_bytes + f"|{src_ext}->{tgt_ext}|p={pages}|diag={protect_diagrams}|vq={verify_quality}|dpi={dpi}".encode()
+        raw_bytes + f"|{src_ext}->{tgt_ext}|p={pages}|diag={protect_diagrams}|vq={verify_quality}|dpi={dpi}|q={quality}|m={mode}".encode()
     ).hexdigest()
 
     cached = _cache_get(cache_key)
@@ -126,6 +129,8 @@ def v2_convert(
             page_indices=page_indices,
             protect_diagrams=protect_diagrams,
             dpi=dpi,
+            quality=quality,
+            mode=mode,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -147,7 +152,6 @@ def v2_convert(
         out_name = f"{stem}.{tgt_ext}"
         media_type = MIME_TYPES.get(tgt_ext, "application/octet-stream")
 
-    # Visual Diff Quality Gate + Self-Healing Fallback to Hybrid AI Vision
     if src_ext == "pdf" and tgt_ext == "docx" and (verify_quality or meta.get("pages", 99) <= 5):
         gate = verify_docx_visual_fidelity(raw_bytes, payload, sample_pages_0based=[0])
         meta["visual_gate"] = gate
@@ -158,12 +162,12 @@ def v2_convert(
             target_pages = page_indices if page_indices is not None else list(range(len(doc)))
             doc.close()
             try:
-                ai_docx, ai_meta = convert_pdf_to_docx_hybrid(raw_bytes, target_pages)
+                ai_docx, ai_tag = convert_pdf_to_docx_hybrid(raw_bytes, target_pages)
                 ai_gate = verify_docx_visual_fidelity(raw_bytes, ai_docx, sample_pages_0based=[0])
                 if (ai_gate.get("ssim_score") or 0.0) > (gate.get("ssim_score") or 0.0):
                     payload = ai_docx
                     meta = {
-                        **ai_meta,
+                        "engine": ai_tag,
                         "self_healed": True,
                         "initial_ssim": gate.get("ssim_score"),
                         "visual_gate": ai_gate,
@@ -183,4 +187,3 @@ def v2_convert(
             "X-Conversion-Meta": json.dumps(meta),
         },
     )
-

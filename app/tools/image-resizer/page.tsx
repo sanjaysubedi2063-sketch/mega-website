@@ -15,6 +15,8 @@ export default function ImageResizerPage() {
   const [width, setWidth] = useState(1280);
   const [height, setHeight] = useState(720);
   const [lockRatio, setLockRatio] = useState(true);
+  const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain');
+  const [bgColor, setBgColor] = useState('#ffffff');
   const [format, setFormat] = useState<ImageOutputFormat>('image/jpeg');
   const [quality, setQuality] = useState(0.9);
   const [busy, setBusy] = useState(false);
@@ -60,10 +62,10 @@ export default function ImageResizerPage() {
     setBanner(null);
     clearResult();
     try {
-      const out = await resizeImageEngine(source.file, { width, height, format, quality });
-      const info = `${out.width}x${out.height}px • ${formatBytes(out.blob.size)}`;
+      const out = await resizeImageEngine(source.file, { width, height, fit, bgColor, format, quality });
+      const info = `${out.width}x${out.height}px ? ${formatBytes(out.blob.size)}`;
       setResult({ blob: out.blob, url: pool.create(out.blob), info });
-      log(`Resized to ${info}`);
+      log(`Resized to ${info} (${fit})`);
       setBanner({
         type: 'success',
         message: `Resized (${formatBytes(source.file.size)} -> ${formatBytes(out.blob.size)}).`,
@@ -80,7 +82,7 @@ export default function ImageResizerPage() {
   return (
     <ConverterShell
       title="Image Canvas Resizer"
-      subtitle="Stepped high-quality downscaling with aspect-ratio lock and format compression."
+      subtitle="Stepped high-quality downscaling with aspect-ratio lock, fit modes, and format compression."
       accept="image/*"
       busy={busy}
       dropLabel={source ? source.file.name : 'Drop an image to resize'}
@@ -132,6 +134,27 @@ export default function ImageResizerPage() {
                 value={height}
                 onChange={(e) => updateH(Number(e.target.value))}
                 className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 dark:border-zinc-700 dark:bg-zinc-950"
+              />
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-slate-600 dark:text-zinc-400">Fit Mode</span>
+              <select
+                value={fit}
+                onChange={(e) => setFit(e.target.value as 'contain' | 'cover' | 'fill')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 dark:border-zinc-700 dark:bg-zinc-950"
+              >
+                <option value="contain">Contain (No Stretch / Pad)</option>
+                <option value="cover">Cover (Fill &amp; Crop Center)</option>
+                <option value="fill">Stretch (Exact Dimensions)</option>
+              </select>
+            </label>
+            <label className="space-y-1">
+              <span className="font-medium text-slate-600 dark:text-zinc-400">Pad Color</span>
+              <input
+                type="color"
+                value={bgColor}
+                onChange={(e) => setBgColor(e.target.value)}
+                className="h-[34px] w-full rounded-lg border border-slate-300 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-950"
               />
             </label>
             <label className="col-span-2 space-y-1">

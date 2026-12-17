@@ -12,6 +12,7 @@ export default function PdfToPowerpointPage() {
   useEffect(() => () => pool.revokeAll(), [pool]);
 
   const [source, setSource] = useState<{ file: File; pageCount: number } | null>(null);
+  const [mode, setMode] = useState<'editable' | 'visual'>('editable');
   const [scale, setScale] = useState(2);
   const [quality, setQuality] = useState(0.88);
   const [pageRange, setPageRange] = useState('');
@@ -56,7 +57,7 @@ export default function PdfToPowerpointPage() {
     setBanner(null);
     clearResult();
     try {
-      const out = await pdfToPowerpointEngine(source.file, { scale, quality, pageRange, onLog: log });
+      const out = await pdfToPowerpointEngine(source.file, { mode, scale, quality, pageRange, onLog: log });
       const thumbUrls = out.previewThumbs.map((b) => pool.create(b));
       const info = `${out.slideCount} slide(s) • ${out.aspectLabel} • ${formatBytes(out.blob.size)}`;
       setResult({ blob: out.blob, info, thumbUrls });
@@ -81,6 +82,17 @@ export default function PdfToPowerpointPage() {
       controls={
         <div className="space-y-3 text-xs">
           <div className="grid grid-cols-1 gap-2">
+            <label className="space-y-1">
+              <span className="font-medium text-slate-600 dark:text-zinc-400">Slide Conversion Mode</span>
+              <select
+                value={mode}
+                onChange={(e) => setMode(e.target.value as 'editable' | 'visual')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 dark:border-zinc-700 dark:bg-zinc-950"
+              >
+                <option value="editable">Editable Slides (Native Text Boxes + Figures)</option>
+                <option value="visual">Exact Visual Slides (High-DPI Slide Images)</option>
+              </select>
+            </label>
             <label className="space-y-1">
               <span className="font-medium text-slate-600 dark:text-zinc-400">Slide Render Sharpness</span>
               <select

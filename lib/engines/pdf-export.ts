@@ -84,8 +84,15 @@ export async function probePdfDocument(file: File): Promise<{
 }
 
 
-const PDF_EXPORT_API_URL =
-  process.env.NEXT_PUBLIC_CONVERTER_API_URL || 'http://localhost:8000';
+function getPdfExportApiUrl(): string {
+  if (process.env.NEXT_PUBLIC_CONVERTER_API_URL) {
+    return process.env.NEXT_PUBLIC_CONVERTER_API_URL.replace(/\/$/, '');
+  }
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    return `${window.location.protocol}//${window.location.hostname}:8000`;
+  }
+  return 'http://127.0.0.1:8000';
+}
 
 async function convertPdfToImagesServer(
   file: File,
@@ -103,13 +110,14 @@ async function convertPdfToImagesServer(
   form.append('file', file);
   form.append('target_format', ext);
   form.append('dpi', String(dpi));
+  form.append('quality', String(Math.round((opts.quality || 0.92) * 100)));
   if (opts.pageRange && opts.pageRange.trim()) {
     form.append('pages', opts.pageRange.trim());
   }
 
   opts.onLog?.(`Rendering via Multi-Core MuPDF C engine (${dpi} DPI ${ext.toUpperCase()})...`);
   const startedAt = Date.now();
-  const res = await fetch(`${PDF_EXPORT_API_URL}/api/v2/convert`, {
+  const res = await fetch(`${getPdfExportApiUrl()}/api/v2/convert`, {
     method: 'POST',
     body: form,
   });
@@ -323,6 +331,58 @@ async function extractPageImageAssets(
   return assets;
 }
 
+async function convertPdfToPowerpointServer(
+  file: File,
+  opts: { scale: number; quality: number; pageRange?: string; mode?: 'editable' | 'visual'; onLog?: (msg: string) => void }
+): Promise<{ blob: Blob; slideCount: number; aspectLabel: string; previewThumbs: Blob[] }> {
+  const mode = opts.mode || 'editable';
+  const dpi = Math.max(100, Math.min(300, Math.round(72 * (opts.scale || 2))));
+  const form = new FormData();
+  form.append('file', file);
+  form.append('mode', mode);
+  form.append('dpi', String(dpi));
+  form.append('quality', String(Math.round((opts.quality || 0.88) * 100)));
+  if (opts.pageRange?.trim()) form.append('page_range', opts.pageRange.trim());
+
+  opts.onLog?.(`Building ${mode} PowerPoint deck via backend MuPDF + python-pptx engine...`);
+  const res = await fetch(`${getPdfExportApiUrl()}/api/convert/pdf-to-pptx`, {
+    method: 'POST',
+    body: form,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  const blob = await res.blob();
+  const slideCount = Number(res.headers.get('X-Slide-Count') || 1);
+  const aspectLabel = res.headers.get('X-Aspect-Label') || '10" x 7.5"';
+
+  // Render preview thumbnails from source PDF pages matching selected range
+  const pdfjs = getPdfJs();
+  const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+  const previewThumbs: Blob[] = [];
+  try {
+    const pages = parsePageRange(opts.pageRange, pdf.numPages);
+    for (let i = 0; i < Math.min(12, pages.length); i++) {
+      const p = await pdf.getPage(pages[i]);
+      const c = document.createElement('canvas');
+      try {
+        const vp = p.getViewport({ scale: 1.0 });
+        c.width = Math.round(vp.width);
+        c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        await p.render({ canvasContext: ctx, viewport: vp, canvas: c } as Parameters<typeof p.render>[0]).promise;
+        previewThumbs.push(await canvasToBlob(c, 'image/jpeg', 0.72));
+      } finally {
+        p.cleanup();
+        releaseCanvas(c);
+      }
+    }
+  } finally {
+    await pdf.destroy();
+  }
+  return { blob, slideCount, aspectLabel, previewThumbs };
+}
+
 export async function pdfToPowerpointEngine(
   file: File,
   opts: {
@@ -333,6 +393,11 @@ export async function pdfToPowerpointEngine(
     onLog?: (msg: string) => void;
   }
 ): Promise<{ blob: Blob; slideCount: number; aspectLabel: string; previewThumbs: Blob[] }> {
+  try {
+    return await convertPdfToPowerpointServer(file, opts);
+  } catch (err) {
+    opts.onLog?.(`Backend PPTX skipped (${err instanceof Error ? err.message : 'offline'}), using offline PptxGenJS engine...`);
+  }
   const pdfjs = getPdfJs();
   let pdf;
   try {

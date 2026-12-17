@@ -26,6 +26,7 @@ export async function mergeImagesEngine(
     bgColor: string;
     format: ImageOutputFormat;
     quality: number;
+    normalizeSize?: boolean;
     onLog?: (m: string) => void;
   }
 ): Promise<{ blob: Blob; width: number; height: number }> {
@@ -41,10 +42,25 @@ export async function mergeImagesEngine(
   }
 
   const isV = opts.direction === 'vertical';
+  const normalize = opts.normalizeSize !== false;
   const gap = Math.max(0, Number.isFinite(opts.gap) ? opts.gap : 0);
   const gapSum = gap * Math.max(0, dimsList.length - 1);
-  const rawW = isV ? Math.max(...dimsList.map((d) => d.width)) : dimsList.reduce((s, d) => s + d.width, 0) + gapSum;
-  const rawH = isV ? dimsList.reduce((s, d) => s + d.height, 0) + gapSum : Math.max(...dimsList.map((d) => d.height));
+
+  const targetCross = isV
+    ? Math.max(...dimsList.map((d) => d.width))
+    : Math.max(...dimsList.map((d) => d.height));
+
+  const scaledDims = dimsList.map((d) => {
+    if (!normalize) return { w: d.width, h: d.height };
+    const ratio = isV ? targetCross / Math.max(1, d.width) : targetCross / Math.max(1, d.height);
+    return {
+      w: Math.max(1, Math.round(d.width * ratio)),
+      h: Math.max(1, Math.round(d.height * ratio)),
+    };
+  });
+
+  const rawW = isV ? Math.max(...scaledDims.map((d) => d.w)) : scaledDims.reduce((s, d) => s + d.w, 0) + gapSum;
+  const rawH = isV ? scaledDims.reduce((s, d) => s + d.h, 0) + gapSum : Math.max(...scaledDims.map((d) => d.h));
 
   const safe = computeSafeCanvasDimensions(rawW, rawH);
   if (safe.wasClamped) {
@@ -68,13 +84,13 @@ export async function mergeImagesEngine(
     for (let i = 0; i < files.length; i++) {
       const bmp = await decodeImageEXIFSafe(files[i]);
       try {
-        const w = Math.max(1, Math.round(bmp.width * safe.scale));
-        const h = Math.max(1, Math.round(bmp.height * safe.scale));
+        const w = Math.max(1, Math.round(scaledDims[i].w * safe.scale));
+        const h = Math.max(1, Math.round(scaledDims[i].h * safe.scale));
         const dx = isV ? Math.round((safe.width - w) / 2) : Math.round(cursor);
         const dy = isV ? Math.round(cursor) : Math.round((safe.height - h) / 2);
         ctx.drawImage(bmp, dx, dy, w, h);
-        cursor += (isV ? bmp.height : bmp.width) * safe.scale + gap * safe.scale;
-        opts.onLog?.(`Stitched ${i + 1}/${files.length}: ${files[i].name}`);
+        cursor += (isV ? scaledDims[i].h : scaledDims[i].w) * safe.scale + gap * safe.scale;
+        opts.onLog?.(`Stitched ${i + 1}/${files.length}: ${files[i].name} (${w}x${h}px)`);
       } finally {
         bmp.close();
       }
@@ -105,7 +121,7 @@ export async function resizeImageEngine(
 
   const bmp = await decodeImageEXIFSafe(file);
   const safe = computeSafeCanvasDimensions(Math.round(opts.width), Math.round(opts.height));
-  const fit = opts.fit || 'fill';
+  const fit = opts.fit || 'contain';
 
   const drawBox =
     fit === 'contain'
@@ -164,7 +180,7 @@ export async function resizeImageEngine(
 export async function imagesToPdfEngine(
   files: File[],
   opts: {
-    pageMode: 'auto' | 'a4-portrait' | 'a4-landscape';
+    pageMode: 'auto' | 'a4-portrait' | 'a4-landscape' | 'fit-image';
     marginMm: number;
     maxEdgePx: number;
     quality: number;
@@ -175,7 +191,7 @@ export async function imagesToPdfEngine(
 
   const pdfDoc = await PDFDocument.create();
   const mmToPt = 72 / 25.4;
-  const marginPt = Math.max(0, Math.min(72, opts.marginMm * mmToPt));
+  const marginPt = opts.pageMode === 'fit-image' ? 0 : Math.max(0, Math.min(72, opts.marginMm * mmToPt));
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -206,23 +222,30 @@ export async function imagesToPdfEngine(
         embeddedImg = await pdfDoc.embedJpg(await jpgBlob.arrayBuffer());
       }
 
-      const isLandscape =
-        opts.pageMode === 'a4-landscape' || (opts.pageMode === 'auto' && embeddedImg.width > embeddedImg.height);
-      const [pw, ph] = isLandscape ? [PageSizes.A4[1], PageSizes.A4[0]] : [PageSizes.A4[0], PageSizes.A4[1]];
-      const page = pdfDoc.addPage([pw, ph]);
+      if (opts.pageMode === 'fit-image') {
+        const pw = embeddedImg.width * 0.75;
+        const ph = embeddedImg.height * 0.75;
+        const page = pdfDoc.addPage([pw, ph]);
+        page.drawImage(embeddedImg, { x: 0, y: 0, width: pw, height: ph });
+      } else {
+        const isLandscape =
+          opts.pageMode === 'a4-landscape' || (opts.pageMode === 'auto' && embeddedImg.width > embeddedImg.height);
+        const [pw, ph] = isLandscape ? [PageSizes.A4[1], PageSizes.A4[0]] : [PageSizes.A4[0], PageSizes.A4[1]];
+        const page = pdfDoc.addPage([pw, ph]);
 
-      const availW = Math.max(36, pw - marginPt * 2);
-      const availH = Math.max(36, ph - marginPt * 2);
-      const scale = Math.min(availW / embeddedImg.width, availH / embeddedImg.height);
-      const drawW = embeddedImg.width * scale;
-      const drawH = embeddedImg.height * scale;
+        const availW = Math.max(36, pw - marginPt * 2);
+        const availH = Math.max(36, ph - marginPt * 2);
+        const scale = Math.min(availW / embeddedImg.width, availH / embeddedImg.height);
+        const drawW = embeddedImg.width * scale;
+        const drawH = embeddedImg.height * scale;
 
-      page.drawImage(embeddedImg, {
-        x: (pw - drawW) / 2,
-        y: (ph - drawH) / 2,
-        width: drawW,
-        height: drawH,
-      });
+        page.drawImage(embeddedImg, {
+          x: (pw - drawW) / 2,
+          y: (ph - drawH) / 2,
+          width: drawW,
+          height: drawH,
+        });
+      }
 
       opts.onLog?.(`Compiled page ${i + 1}/${files.length}: ${file.name}${useLosslessPng ? ' (lossless PNG)' : ''}`);
       await yieldToMain();

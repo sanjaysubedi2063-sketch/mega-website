@@ -12,7 +12,7 @@ export default function WordToPdfPage() {
   useEffect(() => () => pool.revokeAll(), [pool]);
 
   const [file, setFile] = useState<File | null>(null);
-  const [pageSize, setPageSize] = useState<'A4' | 'LETTER'>('A4');
+  const [pageSize, setPageSize] = useState<'NATIVE' | 'A4' | 'LETTER'>('NATIVE');
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<StatusBanner | null>(null);
   const [logs, setLogs] = useState<string[]>(['Ready. Upload a .docx Word document to convert to PDF.']);
@@ -75,9 +75,10 @@ export default function WordToPdfPage() {
             <span className="font-medium text-slate-600 dark:text-zinc-400">PDF Page Size</span>
             <select
               value={pageSize}
-              onChange={(e) => setPageSize(e.target.value as 'A4' | 'LETTER')}
+              onChange={(e) => setPageSize(e.target.value as 'NATIVE' | 'A4' | 'LETTER')}
               className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 dark:border-zinc-700 dark:bg-zinc-950"
             >
+              <option value="NATIVE">Original Word Page Size</option>
               <option value="A4">A4 (210 x 297 mm)</option>
               <option value="LETTER">US Letter (8.5 x 11 in)</option>
             </select>
