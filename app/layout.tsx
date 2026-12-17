@@ -3,15 +3,43 @@ import Link from 'next/link';
 import './globals.css';
 import { Navigation } from '@/components/Navigation';
 import { BrandMark } from '@/components/BrandMark';
+import { QuickDropProvider } from '@/components/QuickDropContext';
 import { BRAND, CONVERTER_TOOLS } from '@/lib/tools-registry';
 
 export const metadata: Metadata = {
+  metadataBase: new URL(BRAND.domain),
   title: {
-    default: `${BRAND.name} \u2014 Word to PDF, Image Merger & Resizer`,
+    default: `${BRAND.name} \u2014 Word to PDF, Image Merger & Image Resizer`,
     template: `%s \u00b7 ${BRAND.name}`,
   },
   description:
     'Convert Word documents to PDF, merge photos, and resize images cleanly right from your browser. Private by design with no sign-up required.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: BRAND.domain,
+    siteName: BRAND.name,
+    title: `${BRAND.name} \u2014 Simple Tools for Everyday Files`,
+    description:
+      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right from your browser.',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: `${BRAND.name} \u2014 Word to PDF, Image Merger & Image Resizer`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${BRAND.name} \u2014 Simple Tools for Everyday Files`,
+    description:
+      'Convert Word documents to PDF, stitch photos together, and resize images cleanly right from your browser.',
+    images: ['/og-image.png'],
+  },
 };
 
 export const viewport: Viewport = {
@@ -34,52 +62,129 @@ const themeInitScript = `
 })();
 `;
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: BRAND.name,
+  url: BRAND.domain,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any',
+  description:
+    'Browser-based utilities to convert Word (.docx) files to PDF, merge multiple images, and resize photos with format and quality controls.',
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  author: {
+    '@type': 'Person',
+    name: BRAND.author,
+    url: BRAND.domain,
+  },
+  featureList: ['Word to PDF (.docx)', 'Image Merger', 'Image Resizer'],
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
       </head>
-      <body className="flex min-h-screen flex-col bg-slate-50/70 text-slate-900 antialiased dark:bg-zinc-950 dark:text-zinc-100">
-        <Navigation />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-          {children}
-        </main>
-        <footer className="border-t border-slate-200/80 bg-white/60 dark:border-zinc-800/80 dark:bg-zinc-950/60">
-          <div className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <BrandMark className="h-5 w-5" />
-                <span className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
-                  {BRAND.name}
-                </span>
+      <body className="flex min-h-screen flex-col font-sans text-slate-900 antialiased dark:text-zinc-100">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg dark:focus:bg-zinc-100 dark:focus:text-zinc-950"
+        >
+          Skip to content
+        </a>
+
+        <QuickDropProvider>
+          <Navigation />
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+          >
+            {children}
+          </main>
+        </QuickDropProvider>
+
+        <footer className="mt-10 border-t border-slate-200/80 bg-white/70 dark:border-zinc-800/80 dark:bg-zinc-950/70">
+          <div className="mx-auto max-w-5xl px-4 py-9 sm:px-6">
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
+              <div className="space-y-2.5 sm:col-span-5">
+                <div className="flex items-center gap-2">
+                  <BrandMark className="h-6 w-6" />
+                  <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-zinc-100">
+                    {BRAND.name}
+                  </span>
+                </div>
+                <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+                  {BRAND.tagline}. Built by {BRAND.author} for fast, clean everyday file tasks.
+                </p>
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {BRAND.tagline} &middot; Built by {BRAND.author}
-              </p>
+
+              <div className="space-y-2.5 sm:col-span-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-200">
+                  Tools
+                </h2>
+                <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                  {CONVERTER_TOOLS.map((tool) => (
+                    <li key={tool.slug}>
+                      <Link
+                        href={`/tools/${tool.slug}`}
+                        className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                      >
+                        {tool.title}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="space-y-2.5 sm:col-span-3">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-200">
+                  Info
+                </h2>
+                <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                  <li>
+                    <Link
+                      href="/settings"
+                      className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                    >
+                      Preferences
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/#faq"
+                      className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                    >
+                      Common questions
+                    </Link>
+                  </li>
+                  <li className="pt-1 font-mono text-[11px] text-slate-400 dark:text-zinc-500">
+                    {BRAND.formatsNote}
+                  </li>
+                </ul>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-2 sm:items-end">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-600 dark:text-zinc-400">
-                {CONVERTER_TOOLS.map((tool) => (
-                  <Link
-                    key={tool.slug}
-                    href={`/tools/${tool.slug}`}
-                    className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
-                  >
-                    {tool.title}
-                  </Link>
-                ))}
-                <Link
-                  href="/settings"
-                  className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
-                >
-                  Preferences
-                </Link>
-              </div>
-              <p className="text-[11px] text-slate-400 dark:text-zinc-500">
-                Supported formats: {BRAND.formatsNote}
+            <div className="mt-8 flex flex-col gap-2 border-t border-slate-200/70 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/70 dark:text-zinc-500">
+              <p>
+                &copy; {BRAND.year} {BRAND.author}. All rights reserved.
               </p>
+              <p>No accounts &middot; No watermarks</p>
             </div>
           </div>
         </footer>

@@ -41,7 +41,7 @@ export default function SettingsPage() {
           Preferences
         </h1>
         <p className="text-sm text-slate-600 dark:text-zinc-400">
-          Choose how Subedi Tools looks on your device. Document previews stay on a light background for clarity.
+          Choose how FormaKit looks on your device. Document previews stay on a light background for clarity.
         </p>
       </div>
 

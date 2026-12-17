@@ -1,15 +1,41 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --surface-page: #f8fafc;
+  --surface-card: #ffffff;
+  --border-hairline: rgba(15, 23, 42, 0.09);
+  --focus-ring: #4f46e5;
+}
+
+.dark {
+  --surface-page: #09090b;
+  --surface-card: #111114;
+  --border-hairline: rgba(244, 244, 245, 0.09);
+  --focus-ring: #818cf8;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
+    background-color: var(--surface-page);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 
   ::selection {
@@ -18,11 +44,38 @@
   }
 }
 
+.bg-hero-ambient {
+  background-image:
+    radial-gradient(65% 85% at 50% 0%, rgba(99, 102, 241, 0.11), transparent 70%),
+    radial-gradient(45% 65% at 78% 15%, rgba(14, 165, 233, 0.08), transparent 70%);
+}
+
+.dark .bg-hero-ambient {
+  background-image:
+    radial-gradient(65% 85% at 50% 0%, rgba(99, 102, 241, 0.16), transparent 70%),
+    radial-gradient(45% 65% at 78% 15%, rgba(56, 189, 248, 0.08), transparent 70%);
+}
+
 .bg-dot-grid {
-  background-image: radial-gradient(rgba(15, 23, 42, 0.1) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.16) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
 .dark .bg-dot-grid {
-  background-image: radial-gradient(rgba(244, 244, 245, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(244, 244, 245, 0.14) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
