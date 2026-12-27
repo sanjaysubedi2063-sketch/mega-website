@@ -64,7 +64,7 @@ export default function ImageMergePage() {
         quality,
         onLog: log,
       });
-      const info = `${out.width}x${out.height}px ? ${formatBytes(out.blob.size)}`;
+      const info = `${out.width}x${out.height}px \u00b7 ${formatBytes(out.blob.size)}`;
       setResult({ blob: out.blob, url: pool.create(out.blob), info });
       setBanner({ type: 'success', message: `Merged ${items.length} images (${info}).` });
     } catch (e) {

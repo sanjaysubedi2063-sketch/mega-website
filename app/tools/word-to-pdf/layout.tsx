@@ -3,7 +3,7 @@ import { ToolSeoSection } from '@/components/ToolSeoSection';
 
 const CANONICAL = '/tools/word-to-pdf/';
 const DESCRIPTION =
-  'Convert Word (.docx) files to clean, print-ready PDFs online for free with FormaKit. Preserves headings, tables, and images with no sign-up or watermarks.';
+  'Convert Word (.docx) files to PDF with FormaKit using Offline Browser Draft mode (zero upload) or an explicitly configured LibreOffice backend for high-fidelity layouts.';
 
 export const metadata: Metadata = {
   title: 'Word to PDF Converter Online Free (DOCX to PDF)',
@@ -59,7 +59,7 @@ export default function WordToPdfLayout({ children }: { children: React.ReactNod
         highlightsHeading="Why convert Word to PDF with FormaKit"
         highlights={[
           'Preserves document headings, paragraphs, bullet lists, tables, and embedded images.',
-          'Runs privately right in your browser on sanjaysubedi.com.np with no account or watermarks.',
+          'Defaults to Offline Browser Draft mode with zero network uploads, or connects explicitly to your configured LibreOffice backend when selected.',
           'Supports Original Word Page Size, A4, and US Letter output layouts.',
           'Works smoothly across desktop, laptop, tablet, and mobile browsers.',
         ]}
@@ -80,11 +80,11 @@ export default function WordToPdfLayout({ children }: { children: React.ReactNod
           },
           {
             q: 'Are my Word documents kept private?',
-            a: 'Yes. On the public website, conversion runs directly inside your browser without uploading your document to third-party cloud servers.',
+            a: 'In Offline Browser Draft mode (the default on static hosting), your document never leaves your browser. Files are only uploaded if you explicitly configure NEXT_PUBLIC_CONVERTER_API_URL and choose Server / Local LibreOffice mode.',
           },
           {
             q: 'Will tables and embedded images appear in the PDF?',
-            a: 'Yes. Standard headings, paragraphs, lists, tables, and embedded images inside your .docx file are rendered into a paginated PDF.',
+            a: 'Standard headings, paragraphs, lists, tables, headers/footers, and inline images render in Offline Browser Draft mode with clear warnings for unsupported items (equations, charts, floating boxes). Enable the LibreOffice backend for pixel-accurate fidelity.',
           },
         ]}
       />

@@ -18,3 +18,4 @@ converter-backend/*.docx
 converter-backend/*.pdf
 **/.venv/
 **/__pycache__/
+.test-dist/

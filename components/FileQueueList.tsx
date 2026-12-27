@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { ArrowUp, ArrowDown, Trash2, X } from 'lucide-react';
 import { formatBytes } from '@/lib/file-sniffer';

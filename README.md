@@ -1,83 +1,89 @@
-# 🚀 DevHub - All-in-One Developer Dashboard
+# FormaKit
 
-**Live Website:** https://sanjaysubedi2063-sketch.github.io/mega-website/
+Fast, local-first document and image utilities built with Next.js 15 (static export for GitHub Pages at [https://sanjaysubedi.com.np](https://sanjaysubedi.com.np)) and an optional FastAPI + LibreOffice + PyMuPDF companion backend (`converter-backend/`).
 
-## ✨ Features
+## Tools & Privacy Model
 
-### 🛠️ Developer Tools (6 Tools)
-1. **QR Code Generator** - Create QR codes instantly from text or URLs
-2. **Color Converter** - Convert between HEX, RGB, and HSL formats
-3. **JSON Formatter** - Format, validate, and beautify JSON code
-4. **Text Tools** - Convert case, count words, remove duplicates
-5. **Password Generator** - Create strong, random passwords
-6. **Base64 Encoder/Decoder** - Encode and decode text
+| Tool | Execution Mode | Network Upload |
+| --- | --- | --- |
+| **Image Merger** (`/tools/image-merge/`) | 100% client-side HTML5 Canvas | None |
+| **Image Resizer** (`/tools/image-resizer/`) | 100% client-side HTML5 Canvas | None |
+| **Word to PDF** (`/tools/word-to-pdf/`) — **Offline Browser Draft** *(default)* | 100% client-side OOXML + `pdfmake` + `pdfjs-dist` | None |
+| **Word to PDF** (`/tools/word-to-pdf/`) — **Server / Local LibreOffice** *(opt-in)* | Uploads `.docx` to explicitly configured `NEXT_PUBLIC_CONVERTER_API_URL` | Only when configured & explicitly selected |
 
-### 🎯 Portfolio Section
-- Showcase your projects with descriptions and tech stacks
-- Fully customizable and responsive design
-- Interactive hover effects
+- **Zero silent uploads:** `wordToPdfEngine()` never guesses `http://<host>:8000` and never uploads files unless `NEXT_PUBLIC_CONVERTER_API_URL` is set (HTTPS on HTTPS pages, or `localhost`/`127.0.0.1` for local dev) and the user selects **Server / Local LibreOffice (High Fidelity)**.
+- **Offline draft caveats:** Preserves native Word page dimensions, headings, paragraphs, lists, tables (with column widths & merged cells), headers/footers, and inline images. Unsupported constructs (OMML equations, charts/SmartArt, floating anchors, comments/footnotes, and non-Latin glyphs when using the default Roboto font) surface explicit user-facing warnings.
 
-### 📧 Contact Section
-- Social media links
-- Easy contact options
-- Call-to-action buttons
+## Local Frontend Development
 
-## 🎨 Design Highlights
+Requirements: Node.js 22+ and npm.
 
-- **Modern Dark Theme** - Beautiful gradient backgrounds
-- **Responsive Design** - Works perfectly on all devices
-- **Smooth Animations** - Interactive and engaging UI
-- **No Dependencies** - Pure HTML, CSS, and JavaScript
-- **Fast Loading** - Lightweight and optimized
+```bash
+npm ci
+npm run dev
+```
 
-## 🚀 How to Use
+Open `http://localhost:3000`.
 
-1. **View the website:** Open https://sanjaysubedi2063-sketch.github.io/mega-website/
-2. **Explore Tools:** Click on any tool card to try it out
-3. **View Portfolio:** See featured projects section
-4. **Contact:** Reach out using the contact section
+### Frontend Verification Commands
 
-## 📝 Customization
+```bash
+npm run lint         # UTF-8/BOM/mojibake checks + static security/hygiene checks
+npm run typecheck    # tsc --noEmit
+npm test             # Frontend unit tests (magic bytes, UrlPool, server client, sanitize)
+npm run build        # Static export into ./out (output: 'export', trailingSlash: true)
+npm run test:export  # Verifies ./out/.nojekyll, routes, worker, canonicals
+```
 
-Edit `index.html` to:
-- Change your name and description
-- Add your portfolio projects
-- Update social media links
-- Customize colors and styles
+## Optional High-Fidelity Backend (Local or Self-Hosted)
 
-## 💡 Tips to Get More Visitors
+The FastAPI backend in `converter-backend/` converts `.docx`/`.doc` files through an isolated LibreOffice (`soffice`) profile and validates every generated PDF with PyMuPDF (`%PDF-` header + non-empty page count).
 
-1. **Add Meta Tags** - Already optimized for SEO
-2. **Share on Social** - Link to your DevHub
-3. **Embed Tools** - Tools are useful and shareable
-4. **Add Blog** - Share coding tips and tutorials
-5. **SEO Optimization** - Website is already optimized
+### Prerequisites
 
-## 🔧 Recent Updates
+1. **Python 3.11+**
+2. **LibreOffice** (`soffice` on `PATH` or configured via `SOFFICE_PATH`)
 
-- ✅ Fresh new design
-- ✅ 6 interactive tools
-- ✅ Portfolio showcase
-- ✅ Dark theme with animations
-- ✅ Mobile responsive
-- ✅ Contact section
+### Local Setup (Windows PowerShell)
 
-## 📊 Stats
+```powershell
+cd converter-backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+uvicorn main:app --host 127.0.0.1 --port 8000
+```
 
-- **Load Time:** < 2 seconds
-- **Tools Available:** 6 free tools
-- **Portfolio Projects:** 3 featured projects
-- **Mobile Optimized:** Yes
-- **Browser Support:** All modern browsers
+### Connecting the Frontend
 
-## 🎯 Next Steps
+Create `.env.local` in the repo root (or pass the variable at build time for a self-hosted static deployment):
 
-1. Replace placeholder project descriptions with your real projects
-2. Add your actual social media links
-3. Update the contact information
-4. Add more tools as needed
-5. Share and promote on social media!
+```env
+NEXT_PUBLIC_CONVERTER_API_URL=http://127.0.0.1:8000
+```
 
----
+For production HTTPS deployments (such as `https://sanjaysubedi.com.np`), point `NEXT_PUBLIC_CONVERTER_API_URL` to an **HTTPS** reverse proxy (e.g., Nginx, Caddy, or Cloudflare Tunnel) in front of `uvicorn`:
 
-**Made with ❤️ | Last Updated: June 20, 2026**
+```env
+NEXT_PUBLIC_CONVERTER_API_URL=https://convert.sanjaysubedi.com.np
+```
+
+### Backend Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `ALLOWED_ORIGINS` | `https://sanjaysubedi.com.np,https://www.sanjaysubedi.com.np,http://localhost:3000,http://127.0.0.1:3000` | Comma-separated explicit CORS allowlist (wildcard `*` is rejected) |
+| `MAX_UPLOAD_MB` | `30` | Strict streaming upload cap in MB (returns HTTP `413` on excess) |
+| `MAX_CONCURRENT_CONVERSIONS` | `2` | Bounded `asyncio.Semaphore` limit for parallel LibreOffice jobs |
+| `CONVERSION_QUEUE_TIMEOUT_SEC` | `30` | Max wait seconds before returning HTTP `503` when busy |
+| `SOFFICE_PATH` | auto-detected | Explicit path to `soffice` binary |
+
+### Backend Tests
+
+```bash
+python -m unittest discover -s converter-backend/tests -v
+```
+
+## Custom Non-Latin Fonts in Offline Draft Mode
+
+`lib/engines/docx-pdfmake-fallback.ts` exports `registerPdfMakeCustomFont()` and `loadCustomFontFromUrl()` so self-hosted `.ttf` font files (for example, Noto Sans Devanagari or Noto Sans CJK) can be loaded into `pdfmake`'s virtual filesystem on demand without bloating the default bundle.

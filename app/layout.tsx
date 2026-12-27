@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: `%s | ${BRAND.name}`,
   },
   description:
-    'FormaKit gives you fast, private browser tools to convert Word (.docx) to PDF, merge multiple images, and resize photos with no sign-up or watermarks.',
+    'FormaKit provides local-first browser utilities to merge and resize images offline and convert Word (.docx) files to PDF via Offline Browser Draft or an optional LibreOffice backend.',
   alternates: {
     canonical: '/',
   },

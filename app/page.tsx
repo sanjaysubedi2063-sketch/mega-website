@@ -24,7 +24,7 @@ const PRINCIPLES = [
     icon: Lock,
     title: 'Runs right in your browser',
     detail:
-      'Image resizing and merging execute locally on your device. On the public website, Word to PDF also converts directly in your browser without sending files to a third-party server.',
+      'Image Merger and Image Resizer run 100% locally in your browser. Word to PDF defaults to Offline Browser Draft mode with zero uploads, and only sends files to an explicitly configured LibreOffice backend when you choose Server mode.',
   },
   {
     icon: SlidersHorizontal,
@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'Are my files uploaded anywhere?',
-    a: 'No third-party servers are involved. Image Merger and Image Resizer run 100% locally in your browser. Word to PDF also runs in-browser on sanjaysubedi.com.np, and when self-hosted with its companion local backend, processes inside a temporary isolated LibreOffice sandbox on your own machine.',
+    a: 'Image Merger, Image Resizer, and Word to PDF Offline Browser Draft mode never upload your files. If you connect and explicitly select the optional Server / Local LibreOffice mode (via NEXT_PUBLIC_CONVERTER_API_URL), your .docx is sent only to that configured backend and cleaned up immediately after conversion.',
   },
   {
     q: 'Are there file size limits or watermarks?',
@@ -55,7 +55,7 @@ const FAQS = [
   },
   {
     q: 'How do I get the cleanest Word to PDF formatting?',
-    a: 'Save documents in modern .docx format with standard headings, tables, and embedded images. Leave Page Size on Original Word Page Size unless you specifically need A4 or US Letter output.',
+    a: 'Use Offline Browser Draft mode for clean text, headings, tables, and inline images. For complex Word equations, charts, floating text boxes, or custom non-Latin fonts, run the optional LibreOffice Server backend for full desktop-grade layout.',
   },
   {
     q: 'Can I use these tools on a phone or tablet?',

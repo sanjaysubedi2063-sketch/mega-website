@@ -1,4 +1,4 @@
-﻿export class UrlPool {
+export class UrlPool {
   private readonly urls = new Set<string>();
 
   create(blob: Blob): string {

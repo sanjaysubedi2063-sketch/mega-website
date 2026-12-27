@@ -1,10 +1,12 @@
-﻿import os
+import os
 import shutil
 import time
 
 import pymupdf
 
-from job_sandbox import job_workspace, run_sandboxed_cmd
+from job_sandbox import _rmtree_with_retry, job_workspace, run_sandboxed_cmd, validate_pdf_bytes
+
+ALLOWED_PAGE_SIZES = {"NATIVE", "A4", "LETTER"}
 
 
 def find_soffice_binary() -> str | None:
@@ -49,42 +51,53 @@ def _normalize_pdf_page_size(pdf_bytes: bytes, page_size: str) -> bytes:
 
 
 def convert_office_to_pdf(file_bytes: bytes, src_ext: str, page_size: str = "NATIVE") -> tuple[bytes, dict]:
-    """Convert Word (.docx/.doc) to PDF via isolated LibreOffice profile."""
+    """Convert Word (.docx/.doc) to validated PDF via an isolated LibreOffice profile."""
     t0 = time.perf_counter()
     soffice = find_soffice_binary()
     if not soffice:
         raise RuntimeError("LibreOffice (soffice) is not installed on this server.")
 
+    norm_size = (page_size or "NATIVE").strip().upper()
+    if norm_size not in ALLOWED_PAGE_SIZES:
+        norm_size = "NATIVE"
+
     with job_workspace("word_pdf_") as work_dir:
         in_file = work_dir / f"input.{src_ext}"
         profile_dir = work_dir / "lo_profile"
         profile_dir.mkdir(exist_ok=True)
-        in_file.write_bytes(file_bytes)
+        try:
+            in_file.write_bytes(file_bytes)
 
-        cmd = [
-            soffice,
-            f"-env:UserInstallation={profile_dir.as_uri()}",
-            "--headless",
-            "--nologo",
-            "--nofirststartwizard",
-            "--norestore",
-            "--nolockcheck",
-            "--convert-to",
-            "pdf",
-            "--outdir",
-            str(work_dir),
-            str(in_file),
-        ]
-        proc = run_sandboxed_cmd(cmd, cwd=work_dir, timeout_sec=60)
-        out_pdf = work_dir / "input.pdf"
-        if proc.returncode != 0 or not out_pdf.exists():
-            err_msg = proc.stderr.decode("utf-8", errors="ignore").strip()
-            raise RuntimeError(f"LibreOffice conversion failed: {err_msg or 'No PDF produced'}")
+            cmd = [
+                soffice,
+                f"-env:UserInstallation={profile_dir.as_uri()}",
+                "--headless",
+                "--nologo",
+                "--nofirststartwizard",
+                "--norestore",
+                "--nolockcheck",
+                "--convert-to",
+                "pdf",
+                "--outdir",
+                str(work_dir),
+                str(in_file),
+            ]
+            proc = run_sandboxed_cmd(cmd, cwd=work_dir, timeout_sec=60)
+            out_pdf = work_dir / "input.pdf"
+            if proc.returncode != 0 or not out_pdf.exists():
+                err_msg = proc.stderr.decode("utf-8", errors="ignore").strip()
+                raise RuntimeError(f"LibreOffice conversion failed: {err_msg or 'No PDF produced'}")
 
-        pdf_data = _normalize_pdf_page_size(out_pdf.read_bytes(), page_size)
-        elapsed_ms = round((time.perf_counter() - t0) * 1000)
-        return pdf_data, {
-            "engine": "libreoffice-isolated",
-            "page_size": page_size.upper(),
-            "elapsed_ms": elapsed_ms,
-        }
+            raw_pdf = out_pdf.read_bytes()
+            validate_pdf_bytes(raw_pdf)
+            pdf_data = _normalize_pdf_page_size(raw_pdf, norm_size)
+            page_count = validate_pdf_bytes(pdf_data)
+            elapsed_ms = round((time.perf_counter() - t0) * 1000)
+            return pdf_data, {
+                "engine": "libreoffice-isolated",
+                "page_size": norm_size,
+                "page_count": page_count,
+                "elapsed_ms": elapsed_ms,
+            }
+        finally:
+            _rmtree_with_retry(profile_dir)

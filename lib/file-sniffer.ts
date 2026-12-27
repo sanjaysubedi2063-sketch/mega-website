@@ -1,4 +1,4 @@
-﻿export type DetectedFileKind =
+export type DetectedFileKind =
   | 'pdf' | 'zip' | 'png' | 'jpeg' | 'webp' | 'gif' | 'bmp' | 'ole-legacy' | 'unknown';
 
 export interface FileValidationResult {
@@ -17,7 +17,7 @@ export function formatBytes(bytes: number): string {
 }
 
 export function sanitizeFileName(name: string, fallback = 'Converted_File'): string {
-  const base = name.replace(/\.[^.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').trim();
+  const base = name.replace(/\.[^.]+$/, '').replace(/[<>:"/\\|?*\u0000-\u001F]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '').trim();
   return base || fallback;
 }
 

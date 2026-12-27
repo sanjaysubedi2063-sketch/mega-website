@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Info,
+  Server,
   ShieldCheck,
   UploadCloud,
 } from 'lucide-react';
@@ -30,6 +31,8 @@ interface ConverterShellProps {
   logs: string[];
   previewTitle?: string;
   previewBadge?: string;
+  privacyBadgeText?: string;
+  privacyBadgeTone?: 'local' | 'server';
   controls: React.ReactNode;
   preview: React.ReactNode;
   onFilesSelected: (files: File[]) => void;
@@ -52,6 +55,8 @@ export function ConverterShell({
   logs,
   previewTitle,
   previewBadge,
+  privacyBadgeText = '100% Local in Browser',
+  privacyBadgeTone = 'local',
   controls,
   preview,
   onFilesSelected,
@@ -101,9 +106,19 @@ export function ConverterShell({
               {subtitle}
             </p>
           </div>
-          <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-1 text-xs font-medium text-slate-600 shadow-xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            Private by design
+          <span
+            className={`inline-flex w-fit shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-xs ${
+              privacyBadgeTone === 'server'
+                ? 'border-indigo-200/90 bg-indigo-50/80 text-indigo-700 dark:border-indigo-800/70 dark:bg-indigo-950/60 dark:text-indigo-300'
+                : 'border-slate-200/90 bg-white text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400'
+            }`}
+          >
+            {privacyBadgeTone === 'server' ? (
+              <Server className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
+            ) : (
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            )}
+            {privacyBadgeText}
           </span>
         </div>
 

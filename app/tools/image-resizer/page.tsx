@@ -63,7 +63,7 @@ export default function ImageResizerPage() {
     clearResult();
     try {
       const out = await resizeImageEngine(source.file, { width, height, fit, bgColor, format, quality });
-      const info = `${out.width}x${out.height}px ? ${formatBytes(out.blob.size)}`;
+      const info = `${out.width}x${out.height}px \u00b7 ${formatBytes(out.blob.size)}`;
       setResult({ blob: out.blob, url: pool.create(out.blob), info });
       log(`Resized to ${info} (${fit})`);
       setBanner({
