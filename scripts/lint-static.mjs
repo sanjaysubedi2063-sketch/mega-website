@@ -8,7 +8,7 @@ function read(rel) {
   return fs.readFileSync(path.join(ROOT, rel), 'utf8');
 }
 
-// 1. Ensure no insecure :8000 host-guessing fallback exists in frontend source
+// 1. Scan frontend sources for banned patterns (:8000 host-guessing, external Google Fonts links)
 for (const dir of ['app', 'components', 'lib']) {
   const fullDir = path.join(ROOT, dir);
   const stack = [fullDir];
@@ -23,6 +23,9 @@ for (const dir of ['app', 'components', 'lib']) {
         const rel = path.relative(ROOT, full);
         if (/\$\{.*hostname.*\}:\d+/.test(text) || /location\.hostname.*:8000/.test(text)) {
           errors.push(`${rel}: insecure dynamic :8000 fallback detected`);
+        }
+        if (/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(text)) {
+          errors.push(`${rel}: external Google Fonts link detected (use next/font/google)`);
         }
       }
     }
@@ -45,6 +48,13 @@ if (pkg.name !== lock.name || (lock.packages?.['']?.name && lock.packages[''].na
 // 4. Ensure public/.nojekyll exists for GitHub Pages static export
 if (!fs.existsSync(path.join(ROOT, 'public/.nojekyll'))) {
   errors.push('public/.nojekyll is missing');
+}
+
+// 5. Ensure stale duplicate static robots.txt / sitemap.xml are absent (managed by app/robots.ts & app/sitemap.ts)
+for (const dup of ['robots.txt', 'sitemap.xml', 'public/robots.txt', 'public/sitemap.xml']) {
+  if (fs.existsSync(path.join(ROOT, dup))) {
+    errors.push(`Stale duplicate SEO file detected: ${dup} (use app/robots.ts and app/sitemap.ts)`);
+  }
 }
 
 if (errors.length > 0) {

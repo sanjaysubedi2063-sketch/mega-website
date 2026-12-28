@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "check:utf8": "node scripts/check-utf8.mjs",
     "lint": "npm run check:utf8 && node scripts/lint-static.mjs",
-    "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/frontend.test.js",
+    "test": "tsc -p tsconfig.test.json && node --test .test-dist/tests/frontend.test.js .test-dist/tests/polish.test.js",
     "test:export": "node --test tests/export.test.mjs"
   },
   "dependencies": {

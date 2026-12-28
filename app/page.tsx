@@ -47,7 +47,7 @@ const FAQS = [
   },
   {
     q: 'Are my files uploaded anywhere?',
-    a: 'Image Merger, Image Resizer, and Word to PDF Offline Browser Draft mode never upload your files. If you connect and explicitly select the optional Server / Local LibreOffice mode (via NEXT_PUBLIC_CONVERTER_API_URL), your .docx is sent only to that configured backend and cleaned up immediately after conversion.',
+    a: 'Image Merger, Image Resizer, and Word to PDF Offline Browser Draft mode never upload your files. If you connect and explicitly select the optional Server / Local LibreOffice mode (via Preferences or NEXT_PUBLIC_CONVERTER_API_URL), your .docx is sent only to that configured backend and cleaned up immediately after conversion.',
   },
   {
     q: 'Are there file size limits or watermarks?',
@@ -98,8 +98,8 @@ export default function HomePage() {
             <p className="mx-auto mt-3 max-w-xl text-pretty text-sm leading-relaxed text-slate-600 sm:text-base dark:text-zinc-400">
               Convert Word documents to PDF, stitch photos together, or resize images cleanly &mdash; right from your browser.
             </p>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/85 px-3.5 py-1 text-xs font-medium text-slate-600 shadow-xs backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-300">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/90 px-3.5 py-1 text-xs font-medium text-slate-700 shadow-xs backdrop-blur-sm dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-200">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>Private by design &middot; No sign-up &middot; Instant downloads</span>
             </div>
 
@@ -115,8 +115,8 @@ export default function HomePage() {
             return (
               <Link
                 key={tool.slug}
-                href={`/tools/${tool.slug}`}
-                className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-inset ring-white/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/90 hover:shadow-lg hover:shadow-slate-900/[0.06] dark:border-zinc-800/90 dark:bg-zinc-900/95 dark:ring-white/[0.03] dark:hover:border-zinc-700 dark:hover:shadow-black/40"
+                href={`/tools/${tool.slug}/`}
+                className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ring-1 ring-inset ring-white/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300/90 hover:shadow-lg hover:shadow-slate-900/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-800/90 dark:bg-zinc-900/95 dark:ring-white/[0.03] dark:hover:border-zinc-700 dark:hover:shadow-black/40"
               >
                 <span
                   aria-hidden="true"
@@ -128,9 +128,9 @@ export default function HomePage() {
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset ${tool.badgeClasses}`}
                     >
-                      <Icon className="h-5 w-5" />
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
-                    <span className="rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
+                    <span className="rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
                       {tool.acceptedHint}
                     </span>
                   </div>
@@ -143,10 +143,10 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-sm font-medium text-slate-700 transition-colors group-hover:text-indigo-600 dark:border-zinc-800/80 dark:text-zinc-300 dark:group-hover:text-indigo-400">
+                <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-3.5 text-sm font-medium text-slate-700 transition-colors group-hover:text-indigo-700 dark:border-zinc-800/80 dark:text-zinc-200 dark:group-hover:text-indigo-300">
                   <span>Open tool</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-indigo-600 group-hover:text-white dark:bg-zinc-800 dark:text-zinc-300 dark:group-hover:bg-indigo-500 dark:group-hover:text-white">
-                    <ArrowRight className="h-3.5 w-3.5" />
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-indigo-600 group-hover:text-white dark:bg-zinc-800 dark:text-zinc-200 dark:group-hover:bg-indigo-500 dark:group-hover:text-white">
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </span>
                 </div>
               </Link>
@@ -175,10 +175,10 @@ export default function HomePage() {
           {PRINCIPLES.map(({ icon: Icon, title, detail }) => (
             <div
               key={title}
-              className="rounded-2xl border border-slate-200/80 bg-white/80 p-5 dark:border-zinc-800/80 dark:bg-zinc-900/60"
+              className="rounded-2xl border border-slate-200/80 bg-white/90 p-5 dark:border-zinc-800/80 dark:bg-zinc-900/70"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-700 dark:bg-zinc-800 dark:text-zinc-200">
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </div>
               <h3 className="mt-3.5 text-sm font-semibold text-slate-900 dark:text-zinc-100">
                 {title}
@@ -211,9 +211,12 @@ export default function HomePage() {
         <div className="divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white dark:divide-zinc-800/80 dark:border-zinc-800/80 dark:bg-zinc-900/80 lg:col-span-8">
           {FAQS.map((item) => (
             <details key={item.q} className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-sm font-medium text-slate-900 transition-colors hover:text-indigo-600 [&::-webkit-details-marker]:hidden dark:text-zinc-100 dark:hover:text-indigo-400">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 text-sm font-medium text-slate-900 transition-colors hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 [&::-webkit-details-marker]:hidden dark:text-zinc-100 dark:hover:text-indigo-300">
                 <span>{item.q}</span>
-                <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180 dark:text-zinc-500" />
+                <ChevronDown
+                  className="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180 dark:text-zinc-400"
+                  aria-hidden="true"
+                />
               </summary>
               <div className="px-5 pb-4 text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
                 {item.a}

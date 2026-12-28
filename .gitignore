@@ -19,3 +19,7 @@ converter-backend/*.pdf
 **/.venv/
 **/__pycache__/
 .test-dist/
+
+# Local diagnostic snapshots
+project_dump.txt
+project_snapshot_*.txt

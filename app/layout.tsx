@@ -1,10 +1,25 @@
 import type { Metadata, Viewport } from 'next';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import Link from 'next/link';
 import './globals.css';
 import { Navigation } from '@/components/Navigation';
 import { BrandMark } from '@/components/BrandMark';
 import { QuickDropProvider } from '@/components/QuickDropContext';
 import { BRAND, CONVERTER_TOOLS } from '@/lib/tools-registry';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-plus-jakarta-sans',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
+});
 
 const TS = '/';
 
@@ -81,8 +96,9 @@ export const viewport: Viewport = {
 const themeInitScript = `
 (function () {
   try {
-    var saved = localStorage.getItem('cv_theme') || 'system';
-    var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var raw = localStorage.getItem('cv_theme');
+    var saved = (raw === 'light' || raw === 'dark' || raw === 'system') ? raw : 'system';
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var isDark = saved === 'dark' || (saved === 'system' && prefersDark);
     document.documentElement.classList.toggle('dark', isDark);
   } catch (e) {}
@@ -136,14 +152,12 @@ const siteGraphJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script
           type="application/ld+json"
@@ -153,7 +167,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="flex min-h-screen flex-col font-sans text-slate-900 antialiased dark:text-zinc-100">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg dark:focus:bg-zinc-100 dark:focus:text-zinc-950"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-slate-900 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:focus:bg-zinc-100 dark:focus:text-zinc-950"
         >
           Skip to content
         </a>
@@ -169,7 +183,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </main>
         </QuickDropProvider>
 
-        <footer className="mt-10 border-t border-slate-200/80 bg-white/70 dark:border-zinc-800/80 dark:bg-zinc-950/70">
+        <footer className="mt-10 border-t border-slate-200/80 bg-white/80 dark:border-zinc-800/80 dark:bg-zinc-950/80">
           <div className="mx-auto max-w-5xl px-4 py-9 sm:px-6">
             <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
               <div className="space-y-2.5 sm:col-span-5">
@@ -179,7 +193,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     {BRAND.name}
                   </span>
                 </div>
-                <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+                <p className="max-w-xs text-xs leading-relaxed text-slate-600 dark:text-zinc-400">
                   {BRAND.tagline}. Built by {BRAND.author} for fast, clean everyday file tasks.
                 </p>
               </div>
@@ -188,12 +202,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-200">
                   Tools
                 </h2>
-                <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                <ul className="space-y-2 text-xs text-slate-600 dark:text-zinc-400">
                   {CONVERTER_TOOLS.map((tool) => (
                     <li key={tool.slug}>
                       <Link
-                        href={`/tools/${tool.slug}`}
-                        className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                        href={`/tools/${tool.slug}/`}
+                        className="inline-flex min-h-6 items-center rounded transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-zinc-100"
                       >
                         {tool.title}
                       </Link>
@@ -206,11 +220,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-900 dark:text-zinc-200">
                   Info
                 </h2>
-                <ul className="space-y-1.5 text-xs text-slate-600 dark:text-zinc-400">
+                <ul className="space-y-2 text-xs text-slate-600 dark:text-zinc-400">
                   <li>
                     <Link
-                      href="/settings"
-                      className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                      href="/settings/"
+                      className="inline-flex min-h-6 items-center rounded transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-zinc-100"
                     >
                       Preferences
                     </Link>
@@ -218,19 +232,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <li>
                     <Link
                       href="/#faq"
-                      className="transition-colors hover:text-slate-900 dark:hover:text-zinc-100"
+                      className="inline-flex min-h-6 items-center rounded transition-colors hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-zinc-100"
                     >
                       Common questions
                     </Link>
                   </li>
-                  <li className="pt-1 font-mono text-[11px] text-slate-400 dark:text-zinc-500">
+                  <li className="pt-1 font-mono text-[11px] text-slate-600 dark:text-zinc-400">
                     {BRAND.formatsNote}
                   </li>
                 </ul>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col gap-2 border-t border-slate-200/70 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/70 dark:text-zinc-500">
+            <div className="mt-8 flex flex-col gap-2 border-t border-slate-200/80 pt-5 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/80 dark:text-zinc-400">
               <p>
                 &copy; {BRAND.year} {BRAND.author}. All rights reserved.
               </p>

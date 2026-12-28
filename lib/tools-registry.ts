@@ -29,7 +29,7 @@ export const CONVERTER_TOOLS: ConverterToolMeta[] = [
     acceptedHint: 'DOCX',
     iconKey: 'file-text',
     badgeClasses:
-      'bg-blue-50 text-blue-600 ring-blue-200/80 dark:bg-blue-950/55 dark:text-blue-400 dark:ring-blue-800/60',
+      'bg-blue-50 text-blue-700 ring-blue-200/90 dark:bg-blue-950/65 dark:text-blue-300 dark:ring-blue-800/70',
     glowClasses: 'from-blue-500/0 via-blue-500/35 to-indigo-500/0',
   },
   {
@@ -41,7 +41,7 @@ export const CONVERTER_TOOLS: ConverterToolMeta[] = [
     acceptedHint: 'PNG \u00b7 JPG \u00b7 WebP \u00b7 GIF',
     iconKey: 'layers',
     badgeClasses:
-      'bg-emerald-50 text-emerald-600 ring-emerald-200/80 dark:bg-emerald-950/55 dark:text-emerald-400 dark:ring-emerald-800/60',
+      'bg-emerald-50 text-emerald-700 ring-emerald-200/90 dark:bg-emerald-950/65 dark:text-emerald-300 dark:ring-emerald-800/70',
     glowClasses: 'from-emerald-500/0 via-emerald-500/35 to-teal-500/0',
   },
   {
@@ -53,7 +53,7 @@ export const CONVERTER_TOOLS: ConverterToolMeta[] = [
     acceptedHint: 'PNG \u00b7 JPG \u00b7 WebP \u00b7 GIF',
     iconKey: 'maximize',
     badgeClasses:
-      'bg-amber-50 text-amber-600 ring-amber-200/80 dark:bg-amber-950/55 dark:text-amber-400 dark:ring-amber-800/60',
+      'bg-amber-50 text-amber-800 ring-amber-200/90 dark:bg-amber-950/65 dark:text-amber-300 dark:ring-amber-800/70',
     glowClasses: 'from-amber-500/0 via-amber-500/35 to-orange-500/0',
   },
 ];
