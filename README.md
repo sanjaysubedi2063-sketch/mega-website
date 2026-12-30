@@ -1,6 +1,19 @@
 # FormaKit
 
-Fast, local-first document and image utilities built with Next.js 15 (static export for GitHub Pages at [https://sanjaysubedi.com.np](https://sanjaysubedi.com.np)) and an optional FastAPI + LibreOffice + PyMuPDF companion backend (`converter-backend/`).
+[![Deploy](https://github.com/sanjaysubedi2063-sketch/mega-website/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/sanjaysubedi2063-sketch/mega-website/actions/workflows/deploy-pages.yml)
+
+Convert Word documents to PDF, merge photos and resize images in the browser. No account, no watermark, and files stay on your device by default.
+
+**Live site: [sanjaysubedi.com.np](https://sanjaysubedi.com.np)**
+
+![FormaKit home page showing the Word to PDF, Image Merger and Image Resizer tools](docs/screenshot-home.jpg)
+
+## Built with
+
+- **Frontend:** Next.js 15, React 19, TypeScript, Tailwind CSS 4
+- **Document engine:** JSZip, pdfmake and pdf.js, running in the browser
+- **Optional backend:** Python, FastAPI, LibreOffice and PyMuPDF
+- **Delivery:** GitHub Actions runs lint, type checks and tests, then deploys to GitHub Pages
 
 ## Tools & Privacy Model
 
@@ -87,3 +100,7 @@ python -m unittest discover -s converter-backend/tests -v
 ## Custom Non-Latin Fonts in Offline Draft Mode
 
 `lib/engines/docx-pdfmake-fallback.ts` exports `registerPdfMakeCustomFont()` and `loadCustomFontFromUrl()` so self-hosted `.ttf` font files (for example, Noto Sans Devanagari or Noto Sans CJK) can be loaded into `pdfmake`'s virtual filesystem on demand without bloating the default bundle.
+
+## Author
+
+Built by [Sanjay Subedi](https://github.com/sanjaysubedi2063-sketch), Kathmandu, Nepal.
