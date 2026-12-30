@@ -1,5 +1,5 @@
 export type DetectedFileKind =
-  | 'pdf' | 'zip' | 'png' | 'jpeg' | 'webp' | 'gif' | 'bmp' | 'ole-legacy' | 'unknown';
+  | 'pdf' | 'zip' | 'png' | 'jpeg' | 'webp' | 'gif' | 'bmp' | 'heic' | 'avif' | 'tiff' | 'ole-legacy' | 'unknown';
 
 export interface FileValidationResult {
   ok: boolean;
@@ -32,6 +32,10 @@ export async function sniffMagicBytes(file: File): Promise<DetectedFileKind> {
   if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpeg';
   if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return 'gif';
   if (b[0] === 0x42 && b[1] === 0x4d) return 'bmp';
+  if ((b[0] === 0x49 && b[1] === 0x49 && b[2] === 0x2a) || (b[0] === 0x4d && b[1] === 0x4d && b[3] === 0x2a)) return 'tiff';
+  const box = String.fromCharCode(...b.slice(4, 12));
+  if (/^ftypavi[fs]/.test(box)) return 'avif';
+  if (/^ftyp(hei|hev|mif1|msf1)/.test(box)) return 'heic';
   if (
     b.length >= 12 &&
     b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
@@ -72,8 +76,16 @@ export async function validateUploadedFile(
       ? { ok: true, kind }
       : { ok: false, kind, error: `"${file.name}" is not a valid .pptx archive.` };
   }
-  const imageKinds: DetectedFileKind[] = ['png', 'jpeg', 'webp', 'gif', 'bmp'];
+  const imageKinds: DetectedFileKind[] = ['png', 'jpeg', 'webp', 'gif', 'bmp', 'heic', 'avif', 'tiff'];
   return imageKinds.includes(kind) || file.type.startsWith('image/')
     ? { ok: true, kind }
     : { ok: false, kind, error: `"${file.name}" is not a supported image format.` };
+}
+
+/** Why a picture could not be opened, in words that tell the person what to do. */
+export async function explainUnreadableImage(file: File): Promise<string> {
+  const kind = await sniffMagicBytes(file);
+  if (kind === 'heic') return `"${file.name}" is a HEIC photo (often from an iPhone), which this browser cannot open. Save it as JPG first.`;
+  if (kind === 'tiff') return `"${file.name}" is a TIFF picture, which this browser cannot open. Save it as PNG or JPG first.`;
+  return `"${file.name}" could not be opened. The file is damaged or is not a picture this browser can read.`;
 }

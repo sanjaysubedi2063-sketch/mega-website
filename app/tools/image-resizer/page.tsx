@@ -1,12 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Download, Loader2, Maximize2 } from 'lucide-react';
+import { AlertCircle, Loader2, Maximize2 } from 'lucide-react';
 import { ConverterShell, StatusBanner } from '@/components/ConverterShell';
 import { validateUploadedFile, formatBytes, sanitizeFileName } from '@/lib/file-sniffer';
 import { UrlPool, triggerBlobDownload } from '@/lib/url-pool';
-import { resizeImageEngine, probeImageDimensions, ImageOutputFormat } from '@/lib/engines/image-tools';
+import { resizeImageEngine, probeImageDimensions, matchingFormat, extensionFor, resultNotes, type ImageOutputFormat, type ImageResult } from '@/lib/engines/image-tools';
+import { NumberField } from '@/components/NumberField';
+import { SmallDownloadButton, ToolActions } from '@/components/ToolActions';
 import { readPreferences } from '@/lib/preferences';
+
+const MAX_SIDE = 16383;
 
 export default function ImageResizerPage() {
   const pool = useMemo(() => new UrlPool(), []);
@@ -18,15 +22,23 @@ export default function ImageResizerPage() {
   const [lockRatio, setLockRatio] = useState(true);
   const [fit, setFit] = useState<'contain' | 'cover' | 'fill'>('contain');
   const [bgColor, setBgColor] = useState('#ffffff');
+  const [transparent, setTransparent] = useState(true);
   const [format, setFormat] = useState<ImageOutputFormat>('image/jpeg');
   const [quality, setQuality] = useState(0.9);
-  const [busy, setBusy] = useState(false);
+  const [resizing, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const busy = resizing || loading;
   const [banner, setBanner] = useState<StatusBanner | null>(null);
   const [logs, setLogs] = useState<string[]>(['Ready. Upload an image to inspect and resize.']);
-  const [result, setResult] = useState<{ blob: Blob; url: string; info: string } | null>(null);
+  const [result, setResult] = useState<(ImageResult & { url: string; info: string }) | null>(null);
+  // Until a format is chosen here or in Preferences, the result keeps the format of the original
+  const [autoFormat, setAutoFormat] = useState(true);
 
   useEffect(() => {
-    setFormat(readPreferences().defaultImageFormat);
+    const saved = readPreferences().defaultImageFormat;
+    if (saved === 'auto') return;
+    setFormat(saved);
+    setAutoFormat(false);
   }, []);
 
   const log = (m: string) => setLogs((p) => [...p.slice(-30), m]);
@@ -35,6 +47,12 @@ export default function ImageResizerPage() {
       if (p) pool.revoke(p.url);
       return null;
     });
+  /** A finished picture no longer matches changed options, so the main button is offered again. */
+  const change = (apply: () => void) => {
+    clearResult();
+    setBanner(null);
+    apply();
+  };
 
   const handleFiles = async (files: File[]) => {
     const file = files[0];
@@ -46,12 +64,23 @@ export default function ImageResizerPage() {
       setBanner({ type: 'error', message: check.error || 'Invalid image.' });
       return;
     }
-    const dims = await probeImageDimensions(file);
-    setSource({ file, origW: dims.width, origH: dims.height });
-    setWidth(dims.width);
-    setHeight(dims.height);
-    log(`Loaded ${file.name} (${dims.width}x${dims.height}px, ${formatBytes(file.size)})`);
+    setLoading(true);
+    try {
+      const dims = await probeImageDimensions(file);
+      setSource({ file, origW: dims.width, origH: dims.height });
+      setWidth(dims.width);
+      setHeight(dims.height);
+      if (autoFormat) setFormat(matchingFormat([check.kind]));
+      log(`Loaded ${file.name} (${dims.width}x${dims.height}px, ${formatBytes(file.size)})`);
+    } catch (e) {
+      setSource(null);
+      setBanner({ type: 'error', message: e instanceof Error ? e.message : `"${file.name}" could not be opened.` });
+    } finally {
+      setLoading(false);
+    }
   };
+
+  const clearAll = () => change(() => setSource(null));
 
   const updateW = (nextW: number) => {
     const w = Math.max(1, nextW || 1);
@@ -71,13 +100,21 @@ export default function ImageResizerPage() {
     setBanner(null);
     clearResult();
     try {
-      const out = await resizeImageEngine(source.file, { width, height, fit, bgColor, format, quality });
+      const out = await resizeImageEngine(source.file, {
+        width,
+        height,
+        fit,
+        bgColor: transparent ? 'transparent' : bgColor,
+        format,
+        quality,
+      });
       const info = `${out.width}x${out.height}px \u00b7 ${formatBytes(out.blob.size)}`;
-      setResult({ blob: out.blob, url: pool.create(out.blob), info });
+      setResult({ ...out, url: pool.create(out.blob), info });
+      const notes = resultNotes(out, format);
       log(`Resized to ${info} (${fit})`);
       setBanner({
         type: 'success',
-        message: `Resized (${formatBytes(source.file.size)} -> ${formatBytes(out.blob.size)}).`,
+        message: `Resized to ${out.width}x${out.height}px (file size ${formatBytes(source.file.size)} -> ${formatBytes(out.blob.size)}). ${notes}`.trim(),
       });
     } catch (e) {
       setBanner({ type: 'error', message: e instanceof Error ? e.message : 'Resize failed.' });
@@ -86,7 +123,11 @@ export default function ImageResizerPage() {
     }
   };
 
-  const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+  const download = () => {
+    if (result && source) {
+      triggerBlobDownload(result.blob, `${sanitizeFileName(source.file.name)}_${result.width}x${result.height}.${extensionFor(result.blob)}`);
+    }
+  };
 
   return (
     <ConverterShell
@@ -96,14 +137,36 @@ export default function ImageResizerPage() {
       busy={busy}
       hasInput={Boolean(source)}
       hasOutput={Boolean(result)}
-      dropLabel={source ? source.file.name : 'Drop an image to resize'}
+      dropLabel="Choose a picture"
+      selectedFile={
+        source
+          ? { name: source.file.name, detail: `${source.origW}x${source.origH}px \u00b7 ${formatBytes(source.file.size)}`, onRemove: clearAll }
+          : null
+      }
       statusBanner={banner}
       logs={logs}
       previewBadge={result?.info}
       onFilesSelected={handleFiles}
+      actionStepLabel="Resize"
+      primaryAction={
+        <ToolActions
+          downloadLabel={result ? `Download image (${formatBytes(result.blob.size)})` : null}
+          runLabel="Resize image"
+          busyLabel={loading ? 'Opening picture...' : 'Resizing...'}
+          againLabel="Resize another picture"
+          icon={<Maximize2 className="h-5 w-5" aria-hidden="true" />}
+          busy={busy}
+          disabled={!source}
+          onRun={handleResize}
+          onDownload={download}
+          onAgain={clearAll}
+        />
+      }
+      previewTitle="Preview"
+      previewAction={result && <SmallDownloadButton onClick={download} />}
       controls={
         <div className="space-y-3 text-xs">
-          <fieldset className="space-y-3">
+          <fieldset disabled={busy} className="space-y-3">
             <legend className="font-semibold text-slate-700 dark:text-zinc-300">Resize Options</legend>
 
             {source && (
@@ -112,10 +175,12 @@ export default function ImageResizerPage() {
                   <button
                     key={s}
                     type="button"
-                    onClick={() => {
-                      setWidth(Math.max(1, Math.round(source.origW * s)));
-                      setHeight(Math.max(1, Math.round(source.origH * s)));
-                    }}
+                    onClick={() =>
+                      change(() => {
+                        setWidth(Math.max(1, Math.round(source.origW * s)));
+                        setHeight(Math.max(1, Math.round(source.origH * s)));
+                      })
+                    }
                     className="min-h-8 rounded-lg border border-slate-300 bg-white px-2.5 py-1 font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     {Math.round(s * 100)}%
@@ -125,7 +190,12 @@ export default function ImageResizerPage() {
                   <input
                     type="checkbox"
                     checked={lockRatio}
-                    onChange={(e) => setLockRatio(e.target.checked)}
+                    onChange={(e) =>
+                      change(() => {
+                        setLockRatio(e.target.checked);
+                        if (e.target.checked) setHeight(Math.max(1, Math.round((width / source.origW) * source.origH)));
+                      })
+                    }
                     className="h-4 w-4 rounded accent-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                   />
                   Lock Ratio
@@ -134,33 +204,13 @@ export default function ImageResizerPage() {
             )}
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <label className="space-y-1">
-                <span className="font-medium text-slate-700 dark:text-zinc-300">Width (px)</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={8192}
-                  value={width}
-                  onChange={(e) => updateW(Number(e.target.value))}
-                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                />
-              </label>
-              <label className="space-y-1">
-                <span className="font-medium text-slate-700 dark:text-zinc-300">Height (px)</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={8192}
-                  value={height}
-                  onChange={(e) => updateH(Number(e.target.value))}
-                  className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
-                />
-              </label>
+              <NumberField label="Width (px)" value={width} min={1} max={MAX_SIDE} onChange={(n) => change(() => updateW(n))} />
+              <NumberField label="Height (px)" value={height} min={1} max={MAX_SIDE} onChange={(n) => change(() => updateH(n))} />
               <label className="space-y-1">
                 <span className="font-medium text-slate-700 dark:text-zinc-300">Fit Mode</span>
                 <select
                   value={fit}
-                  onChange={(e) => setFit(e.target.value as 'contain' | 'cover' | 'fill')}
+                  onChange={(e) => change(() => setFit(e.target.value as 'contain' | 'cover' | 'fill'))}
                   className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                 >
                   <option value="contain">Contain (No Stretch / Pad)</option>
@@ -173,15 +223,21 @@ export default function ImageResizerPage() {
                 <input
                   type="color"
                   value={bgColor}
-                  onChange={(e) => setBgColor(e.target.value)}
-                  className="h-10 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950"
+                  disabled={transparent && format !== 'image/jpeg'}
+                  onChange={(e) => change(() => setBgColor(e.target.value))}
+                  className="h-10 w-full cursor-pointer rounded-lg border border-slate-300 bg-white p-1 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950"
                 />
               </label>
               <label className="space-y-1 sm:col-span-2">
                 <span className="font-medium text-slate-700 dark:text-zinc-300">Format</span>
                 <select
                   value={format}
-                  onChange={(e) => setFormat(e.target.value as ImageOutputFormat)}
+                  onChange={(e) =>
+                    change(() => {
+                      setFormat(e.target.value as ImageOutputFormat);
+                      setAutoFormat(false);
+                    })
+                  }
                   className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
                 >
                   <option value="image/jpeg">JPEG (Best for photos)</option>
@@ -190,6 +246,18 @@ export default function ImageResizerPage() {
                 </select>
               </label>
             </div>
+
+            {format !== 'image/jpeg' && (
+              <label className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-200 p-2.5 dark:border-zinc-800">
+                <input
+                  type="checkbox"
+                  checked={transparent}
+                  onChange={(e) => change(() => setTransparent(e.target.checked))}
+                  className="h-4 w-4 rounded accent-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                />
+                <span className="text-slate-700 dark:text-zinc-300">Transparent background</span>
+              </label>
+            )}
 
             {format !== 'image/png' && (
               <label className="block space-y-1">
@@ -202,42 +270,12 @@ export default function ImageResizerPage() {
                   max={1}
                   step={0.02}
                   value={quality}
-                  onChange={(e) => setQuality(Number(e.target.value))}
+                  onChange={(e) => change(() => setQuality(Number(e.target.value)))}
                   className="h-6 w-full accent-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 />
               </label>
             )}
           </fieldset>
-
-          <button
-            type="button"
-            disabled={busy || !source}
-            onClick={handleResize}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:opacity-45 dark:focus-visible:ring-offset-zinc-900"
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Maximize2 className="h-4 w-4" aria-hidden="true" />
-            )}
-            {busy ? 'Resizing...' : 'Resize Image'}
-          </button>
-
-          {result && (
-            <button
-              type="button"
-              onClick={() =>
-                triggerBlobDownload(
-                  result.blob,
-                  `${sanitizeFileName(source?.file.name || 'Resized')}_${width}x${height}.${ext}`,
-                )
-              }
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Download Resized Image
-            </button>
-          )}
         </div>
       }
       preview={
@@ -248,7 +286,7 @@ export default function ImageResizerPage() {
             className="flex min-h-[240px] flex-col items-center justify-center gap-2 px-4 py-12 text-center"
           >
             <Loader2 className="h-6 w-6 animate-spin text-indigo-600" aria-hidden="true" />
-            <p className="text-sm font-medium text-slate-800">Resizing image locally...</p>
+            <p className="text-sm font-medium text-slate-800">{loading ? 'Opening picture...' : 'Resizing picture...'}</p>
           </div>
         ) : result ? (
           <div className="flex items-center justify-center">
@@ -261,7 +299,7 @@ export default function ImageResizerPage() {
         ) : banner?.type === 'error' ? (
           <div className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-xl border border-rose-200 bg-white p-6 text-center">
             <AlertCircle className="h-6 w-6 text-rose-700" aria-hidden="true" />
-            <p className="text-sm font-semibold text-slate-900">Unable to resize image</p>
+            <p className="text-sm font-semibold text-slate-900">There is a problem with this picture</p>
             <p className="max-w-md break-words text-xs text-slate-600">{banner.message}</p>
           </div>
         ) : (

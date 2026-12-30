@@ -305,6 +305,7 @@ export default function SettingsPage() {
               onChange={(e) => handleImageFormatChange(e.target.value as ImageFormatPref)}
               className="min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
             >
+              <option value="auto">Same as the original picture</option>
               <option value="image/png">PNG (Lossless)</option>
               <option value="image/jpeg">JPEG (Photos)</option>
               <option value="image/webp">WebP (Compact)</option>

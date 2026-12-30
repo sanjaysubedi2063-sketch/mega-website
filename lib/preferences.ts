@@ -1,7 +1,8 @@
 import { getConfiguredConverterApiUrl, type OfficePageSize } from './engines/office-server-client';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type ImageFormatPref = 'image/png' | 'image/jpeg' | 'image/webp';
+/** 'auto' keeps the format of the original picture. */
+export type ImageFormatPref = 'auto' | 'image/png' | 'image/jpeg' | 'image/webp';
 
 export interface FormaKitPreferences {
   theme: ThemeMode;
@@ -23,13 +24,13 @@ export const PREFS_CHANGE_EVENT = 'cv-prefs-change';
 export const DEFAULT_PREFERENCES: FormaKitPreferences = {
   theme: 'system',
   defaultWordPageSize: 'NATIVE',
-  defaultImageFormat: 'image/png',
+  defaultImageFormat: 'auto',
   converterApiUrlOverride: '',
 };
 
 const VALID_THEMES = new Set<ThemeMode>(['system', 'light', 'dark']);
 const VALID_PAGE_SIZES = new Set<OfficePageSize>(['NATIVE', 'A4', 'LETTER']);
-const VALID_IMAGE_FORMATS = new Set<ImageFormatPref>(['image/png', 'image/jpeg', 'image/webp']);
+const VALID_IMAGE_FORMATS = new Set<ImageFormatPref>(['auto', 'image/png', 'image/jpeg', 'image/webp']);
 
 export function parseThemeMode(raw: unknown): ThemeMode {
   return typeof raw === 'string' && VALID_THEMES.has(raw as ThemeMode)

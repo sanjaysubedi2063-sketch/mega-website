@@ -28,6 +28,67 @@ export function computeSafeCanvasDimensions(
   };
 }
 
+/** Largest sides the file formats themselves allow. */
+export const MAX_SIDE = { 'image/png': 65_500, 'image/jpeg': 65_500, 'image/webp': 16_383 } as const;
+
+/** Canvas sizes to try, from large (desktop browsers) to the size every phone can handle. */
+const CANVAS_TIERS = [
+  { dim: 65_500, area: 120_000_000 },
+  { dim: 32_767, area: 120_000_000 },
+  { dim: 16_384, area: 64_000_000 },
+  { dim: MAX_CANVAS_DIM, area: MAX_CANVAS_AREA },
+];
+
+/** The different sizes to try for a picture, the wanted size first. */
+export function canvasSizesToTry(width: number, height: number, maxSide: number): SafeDimensions[] {
+  const sizes: SafeDimensions[] = [];
+  for (const tier of CANVAS_TIERS) {
+    const next = computeSafeCanvasDimensions(width, height, Math.min(maxSide, tier.dim), tier.area);
+    const last = sizes[sizes.length - 1];
+    if (!last || last.width !== next.width || last.height !== next.height) sizes.push(next);
+  }
+  return sizes;
+}
+
+/**
+ * Browsers do not say how large a canvas may be: one that is too large just stays blank or cannot be saved.
+ * So each size is checked, and the next smaller one is used when it does not work.
+ */
+export async function renderToBlob(
+  width: number,
+  height: number,
+  mimeType: keyof typeof MAX_SIDE,
+  quality: number,
+  draw: (ctx: CanvasRenderingContext2D, size: SafeDimensions) => void | Promise<void>,
+): Promise<{ blob: Blob; size: SafeDimensions }> {
+  const sizes = canvasSizesToTry(width, height, MAX_SIDE[mimeType]);
+  let failure: unknown = null;
+  for (const size of sizes) {
+    const canvas = document.createElement('canvas');
+    try {
+      canvas.width = size.width;
+      canvas.height = size.height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('This picture is too large for your browser.');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(size.width - 1, size.height - 1, 1, 1);
+      if (ctx.getImageData(size.width - 1, size.height - 1, 1, 1).data[3] !== 255) {
+        throw new Error('This picture is too large for your browser.');
+      }
+      ctx.clearRect(0, 0, size.width, size.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      await draw(ctx, size);
+      return { blob: await canvasToBlob(canvas, mimeType, quality), size };
+    } catch (e) {
+      failure = e;
+    } finally {
+      releaseCanvas(canvas);
+    }
+  }
+  throw failure instanceof Error ? failure : new Error('This picture could not be created.');
+}
+
 export function releaseCanvas(canvas: HTMLCanvasElement | null | undefined): void {
   if (!canvas) return;
   canvas.width = 0;

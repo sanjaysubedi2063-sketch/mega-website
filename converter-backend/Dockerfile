@@ -29,8 +29,8 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY . .
 
-# Run automated fidelity & security regression suite at build time
-RUN python tests/test_pipeline.py
+# Run the backend tests at build time
+RUN pip install httpx && python -m unittest discover -s tests -v
 
 EXPOSE 8000
 
