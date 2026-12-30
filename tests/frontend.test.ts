@@ -13,6 +13,16 @@ import {
   getConfiguredConverterApiUrl,
   isServerConversionConfigured,
 } from '../lib/engines/office-server-client';
+import {
+  countUnsupportedRobotoGlyphs,
+  getPreviewCapNotice,
+  isLikelyCaption,
+  normalizeUnicodeSymbols,
+  parseOoxmlLineHeight,
+  parseOoxmlOnOff,
+  resolveEffectivePageCount,
+  shouldKeepTableUnbreakable,
+} from '../lib/engines/docx-draft-utils';
 
 function makeFile(bytes: Uint8Array, name: string, type = ''): File {
   return new File([Buffer.from(bytes)], name, { type });
@@ -82,6 +92,41 @@ test('UrlPool tracks and revokes all created object URLs cleanly', () => {
 
 test('sanitizeXmlText strips control bytes and unpaired surrogates', () => {
   assert.equal(sanitizeXmlText('Hello\u0000\u0007World\uD800!'), 'HelloWorld!');
+});
+
+test('docx-draft-utils preserves typographic punctuation and detects unsupported Roboto glyphs', () => {
+  const input = 'ExamWise\u00A0AI \u2014 Grades 8\u201312 \u201Cquoted\u201D\u2026';
+  assert.equal(
+    normalizeUnicodeSymbols(input),
+    'ExamWise AI \u2014 Grades 8\u201312 \u201Cquoted\u201D\u2026',
+  );
+
+  const latinOnly = countUnsupportedRobotoGlyphs('ExamWise AI \u2014 Grades 8\u201312 \u2265 50');
+  assert.deepEqual(latinOnly, { nonLatin: 0, symbols: 0 });
+
+  const mixed = countUnsupportedRobotoGlyphs('Query \u2192 LLM \u26A0\uFE0F \u0928\u0947\u092A\u093E\u0932\u0940');
+  assert.equal(mixed.nonLatin, 6);
+  assert.equal(mixed.symbols, 2);
+});
+
+test('parseOoxmlOnOff handles explicit false, implicit true, and inherited undefined', () => {
+  assert.equal(parseOoxmlOnOff(false, ''), undefined);
+  assert.equal(parseOoxmlOnOff(true, ''), true);
+  assert.equal(parseOoxmlOnOff(true, '1'), true);
+  assert.equal(parseOoxmlOnOff(true, 'true'), true);
+  assert.equal(parseOoxmlOnOff(true, '0'), false);
+  assert.equal(parseOoxmlOnOff(true, 'false'), false);
+  assert.equal(parseOoxmlOnOff(true, 'none'), false);
+});
+
+test('resolveEffectivePageCount prefers local pdf.js count and getPreviewCapNotice formats banner', () => {
+  assert.equal(resolveEffectivePageCount(27, 99), 27);
+  assert.equal(resolveEffectivePageCount(0, 14), 14);
+  assert.equal(resolveEffectivePageCount(undefined, undefined), 0);
+
+  assert.equal(getPreviewCapNotice(12, 12), null);
+  assert.equal(getPreviewCapNotice(0, 27), null);
+  assert.match(getPreviewCapNotice(12, 27) || '', /pages 1\u201312 of 27/i);
 });
 
 test('getConfiguredConverterApiUrl rejects unconfigured and insecure HTTP URLs on HTTPS pages', () => {
@@ -180,4 +225,20 @@ test('convertDocxViaServer validates PDF output, parses 413/503 errors, and resp
   } finally {
     globalThis.fetch = origFetch;
   }
+});
+test('parseOoxmlLineHeight, shouldKeepTableUnbreakable, and isLikelyCaption handle report cases', () => {
+  assert.equal(parseOoxmlLineHeight('360', 'auto', 11), 1.5);
+  assert.equal(parseOoxmlLineHeight('240', 'auto', 11), 1.05);
+  assert.equal(parseOoxmlLineHeight('360', 'exact', 12), 1.5);
+  assert.equal(parseOoxmlLineHeight('', 'auto', 11), undefined);
+
+  assert.equal(shouldKeepTableUnbreakable(8, 256, 698), true);
+  assert.equal(shouldKeepTableUnbreakable(15, 256, 698), false);
+  assert.equal(shouldKeepTableUnbreakable(8, 420, 698), false);
+
+  assert.equal(isLikelyCaption('Table 4.5-1  User roles and primary permissions'), true);
+  assert.equal(isLikelyCaption('Figure 4.5-1  Role-based access control hierarchy'), true);
+  assert.equal(isLikelyCaption('Table 4.2-1 lists the technologies used in the backend.'), false);
+  assert.equal(isLikelyCaption('Figure 3.1-1  Conceptual overview\t6'), false);
+  assert.equal(isLikelyCaption('Table 4.2-1  Technology stack    11'), false);
 });

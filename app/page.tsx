@@ -55,7 +55,7 @@ const FAQS = [
   },
   {
     q: 'How do I get the cleanest Word to PDF formatting?',
-    a: 'Use Offline Browser Draft mode for clean text, headings, tables, and inline images. For complex Word equations, charts, floating text boxes, or custom non-Latin fonts, run the optional LibreOffice Server backend for full desktop-grade layout.',
+    a: 'Use Offline Browser Draft mode for most documents, including tables, pictures, charts, equations, text boxes, and Nepali text. If a layout looks different from Word, you can also run the optional LibreOffice Server backend and compare the result.',
   },
   {
     q: 'Can I use these tools on a phone or tablet?',

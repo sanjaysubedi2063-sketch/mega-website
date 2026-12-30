@@ -1,16 +1,11 @@
 import {
-  compileDocxToPdfDraft,
-  loadCustomFontFromUrl,
-  loadSafeOoxmlZip,
-  registerPdfMakeCustomFont,
-} from './docx-pdfmake-fallback';
-import {
   convertDocxViaServer,
   getConfiguredConverterApiUrl,
   isServerConversionConfigured,
   type OfficePageSize,
 } from './office-server-client';
-import { renderPdfThumbnails } from './pdf-thumbnails';
+import { resolveEffectivePageCount } from './docx-draft-utils';
+import type { CustomFontFiles } from './docx-pdfmake-fallback';
 
 export type WordToPdfMode = 'offline-draft' | 'server-libreoffice';
 export type WordToPdfPageSize = OfficePageSize;
@@ -37,13 +32,20 @@ export interface WordToPdfResult {
   cacheStatus?: string;
 }
 
-export {
-  getConfiguredConverterApiUrl,
-  isServerConversionConfigured,
-  loadCustomFontFromUrl,
-  loadSafeOoxmlZip,
-  registerPdfMakeCustomFont,
-};
+export { getConfiguredConverterApiUrl, isServerConversionConfigured };
+
+export async function loadCustomFontFromUrl(
+  familyName: string,
+  urls: CustomFontFiles,
+): Promise<void> {
+  const mod = await import('./docx-pdfmake-fallback');
+  return mod.loadCustomFontFromUrl(familyName, urls);
+}
+
+export async function loadSafeOoxmlZip(file: File, expectedMarker = 'word/document.xml') {
+  const mod = await import('./docx-pdfmake-fallback');
+  return mod.loadSafeOoxmlZip(file, expectedMarker);
+}
 
 export async function wordToPdfEngine(
   file: File,
@@ -58,10 +60,11 @@ export async function wordToPdfEngine(
       signal: opts.signal,
       onLog: opts.onLog,
     });
+    const { renderPdfThumbnails } = await import('./pdf-thumbnails');
     const thumbs = await renderPdfThumbnails(serverRes.blob, { onLog: opts.onLog });
     return {
       blob: serverRes.blob,
-      pageCount: serverRes.pageCount ?? thumbs.pageCount,
+      pageCount: resolveEffectivePageCount(thumbs.pageCount, serverRes.pageCount),
       previewThumbs: thumbs.previewThumbs,
       engine: 'libreoffice-server',
       warnings: [],
@@ -70,7 +73,11 @@ export async function wordToPdfEngine(
     };
   }
 
-  // Strictly client-side Offline Browser Draft mode (zero network upload)
+  // Strictly client-side Offline Browser Draft mode (zero network upload; lazy-loaded on demand)
+  const [{ compileDocxToPdfDraft }, { renderPdfThumbnails }] = await Promise.all([
+    import('./docx-pdfmake-fallback'),
+    import('./pdf-thumbnails'),
+  ]);
   const draft = await compileDocxToPdfDraft(file, {
     pageSize: opts.pageSize,
     customFontFamily: opts.customFontFamily,

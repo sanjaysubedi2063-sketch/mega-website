@@ -84,7 +84,7 @@ export default function WordToPdfLayout({ children }: { children: React.ReactNod
           },
           {
             q: 'Will tables and embedded images appear in the PDF?',
-            a: 'Standard headings, paragraphs, lists, tables, headers/footers, and inline images render in Offline Browser Draft mode with clear warnings for unsupported items (equations, charts, floating boxes). Enable the LibreOffice backend for pixel-accurate fidelity.',
+            a: 'Headings, lists, tables, headers and footers, footnotes, pictures, charts, equations, and text boxes are kept in Offline Browser Draft mode. Fonts that are not available here are replaced by similar ones, so line and page breaks can differ slightly from Word.',
           },
         ]}
       />

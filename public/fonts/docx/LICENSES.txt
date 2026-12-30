@@ -1,0 +1,11 @@
+Fonts used by the Word to PDF tool. All are unmodified and free to redistribute.
+
+Carlito            (c) 2010-2013 tyPoland Lukasz Dziedzic, Reserved Font Name "Carlito"   SIL Open Font License 1.1
+Liberation         (c) 2010 Google Corporation, (c) 2012 Red Hat, Inc.                    SIL Open Font License 1.1
+Noto Sans Devanagari  (c) 2022 The Noto Project Authors (github.com/notofonts/devanagari) SIL Open Font License 1.1
+Caladea            (c) 2012 Huerta Tipografia                                             Apache License 2.0
+DejaVu Sans        (c) 2003 Bitstream, Inc., (c) 2006 Tavmjong Bah                        Bitstream Vera / Arev licence
+
+SIL Open Font License 1.1 (full text): OFL.txt in this folder, or https://openfontlicense.org
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+DejaVu licence: https://dejavu-fonts.github.io/License.html

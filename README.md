@@ -25,7 +25,8 @@ Convert Word documents to PDF, merge photos and resize images in the browser. No
 | **Word to PDF** (`/tools/word-to-pdf/`) — **Server / Local LibreOffice** *(opt-in)* | Uploads `.docx` to explicitly configured `NEXT_PUBLIC_CONVERTER_API_URL` | Only when configured & explicitly selected |
 
 - **Zero silent uploads:** `wordToPdfEngine()` never guesses `http://<host>:8000` and never uploads files unless `NEXT_PUBLIC_CONVERTER_API_URL` is set (HTTPS on HTTPS pages, or `localhost`/`127.0.0.1` for local dev) and the user selects **Server / Local LibreOffice (High Fidelity)**.
-- **Offline draft caveats:** Preserves native Word page dimensions, headings, paragraphs, lists, tables (with column widths & merged cells), headers/footers, and inline images. Unsupported constructs (OMML equations, charts/SmartArt, floating anchors, comments/footnotes, and non-Latin glyphs when using the default Roboto font) surface explicit user-facing warnings.
+- **Offline draft coverage:** Keeps Word page size and orientation, styles, numbered lists, tab stops, tables (merged cells, borders, table styles, repeated header rows), headers/footers with page numbers, footnotes at the bottom of the page, columns, text wrapped around pictures, text boxes, shapes, charts, equations, watermarks, EMF/WMF/TIFF pictures, links, PDF bookmarks, emoji and Nepali (Devanagari) text that can be copied and searched.
+- **Offline draft limits:** Fonts that are not bundled are replaced by a look-alike, so line breaks can differ. Vertical East Asian text and warped WordArt are drawn as ordinary text. Text typed in old Nepali fonts (Preeti, Kantipur) must be converted to Unicode first. Password-protected and old `.doc` files are refused with a message. The page shows a notice when a picture, chart or font could not be used.
 
 ## Local Frontend Development
 
@@ -97,9 +98,21 @@ NEXT_PUBLIC_CONVERTER_API_URL=https://convert.sanjaysubedi.com.np
 python -m unittest discover -s converter-backend/tests -v
 ```
 
-## Custom Non-Latin Fonts in Offline Draft Mode
+## How the Offline Draft Works
 
-`lib/engines/docx-pdfmake-fallback.ts` exports `registerPdfMakeCustomFont()` and `loadCustomFontFromUrl()` so self-hosted `.ttf` font files (for example, Noto Sans Devanagari or Noto Sans CJK) can be loaded into `pdfmake`'s virtual filesystem on demand without bloating the default bundle.
+All files are in `lib/engines/`. A document goes through three steps:
+
+1. **Read:** `docx-reader.ts` turns the Word file into paragraphs, tables and pictures. It uses `docx-model.ts` (styles, numbering), `docx-shapes.ts` and `docx-geometry.ts` (shapes, text boxes), `docx-chart.ts`, `docx-math.ts`, `docx-images.ts` and `docx-metafile.ts` (EMF/WMF/TIFF).
+2. **Lay out:** `docx-layout.ts` breaks lines and pages by Word's rules.
+3. **Draw:** `docx-draw.ts` writes the PDF.
+
+`docx-pdfmake-fallback.ts` runs the steps and checks the file first. `docx-types.ts` holds the shared types. Layout rules are tested in `tests/docx-draft.test.ts`.
+
+## Fonts in Offline Draft Mode
+
+`public/fonts/docx/` holds free fonts with the same letter widths as common Word fonts (Calibri, Cambria, Arial, Times New Roman, Courier New), plus Noto Sans Devanagari for Nepali and DejaVu Sans for symbols. The browser downloads only the ones a document needs. Licences are in `public/fonts/docx/LICENSES.txt`.
+
+To add another font, use `registerPdfMakeCustomFont()` or `loadCustomFontFromUrl()` from `lib/engines/docx-fonts.ts`.
 
 ## Author
 
